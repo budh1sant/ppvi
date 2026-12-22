@@ -1770,10 +1770,7 @@ function certHTML(reg, ev, profile) {
 /* ================= Kartu anggota PPVI ================= */
 let currentCardProfile = null;
 function memberCardNo(profile) {
-  if (profile && profile.nta) return profile.nta;
-  const d = profile && profile.created_at ? new Date(profile.created_at) : new Date();
-  const nik4 = String((profile && profile.nik) || "0000").replace(/\D/g,"").slice(0,4).padStart(4,"0");
-  return nik4 + String(d.getFullYear()).slice(-2) + String(d.getMonth()+1).padStart(2,"0") + "0000649";
+  return (profile && profile.nta) ? String(profile.nta) : "";
 }
 function loadCardImage(src) {
   return new Promise((resolve) => {
@@ -1885,7 +1882,7 @@ async function drawMemberCard(canvas, profile, side) {
     ctx.strokeStyle = color; ctx.lineWidth = 3;
     list.forEach(([x, y, z]) => { roundRectPath(ctx, x, y, z, z, 12); ctx.stroke(); });
   };
-  const no = memberCardNo(profile);
+  const no = memberCardNo(profile) || "BELUM TERBIT";
   const issued = profile.created_at ? new Date(profile.created_at) : new Date();
   const issuedText = String(issued.getDate()).padStart(2, "0") + "/" + String(issued.getMonth() + 1).padStart(2, "0") + "/" + issued.getFullYear();
   if (side === "back") {
@@ -1903,7 +1900,7 @@ async function drawMemberCard(canvas, profile, side) {
     ctx.fillStyle = "#ffffff"; ctx.fillRect(286, 190, 520, 72);
     
     if (stampImg) { ctx.globalAlpha=.9; ctx.drawImage(stampImg, 610, 435, 70, 70); if(sigImg) ctx.drawImage(sigImg,690,445,220,55); ctx.globalAlpha=1; }
-    const qrText = "https://" + SITE_DOMAIN + "/?verifikasi=" + encodeURIComponent(no);
+    const qrText = (profile && profile.nta) ? "https://" + SITE_DOMAIN + "/?verifikasi=" + encodeURIComponent(no) : "https://" + SITE_DOMAIN + "/";
     const qx = 150, qy = 316, qs = 196;
     ctx.fillStyle = "#ffffff"; ctx.fillRect(qx - 14, qy - 14, qs + 28, qs + 28);
     if (window.qrcode) {
@@ -2014,7 +2011,7 @@ function memberCardHTML(profile, prefix) {
     '<button class="btn btn-amber btn-sm" type="button" data-card-dl="front">Unduh PNG Depan</button>' +
     '<button class="btn btn-soft btn-sm" type="button" data-card-dl="back">Unduh PNG Belakang</button>' +
     '<button class="btn btn-pine btn-sm" type="button" data-card-print>Cetak Kartu</button></div>' +
-    '<p class="muted" style="font-size:.85rem;margin-top:.6rem">Ukuran cetak kartu CR80 85,6 × 53,98 mm. Nomor anggota: <b>' + esc(memberCardNo(profile)) + "</b></p>";
+    '<p class="muted" style="font-size:.85rem;margin-top:.6rem">Ukuran cetak kartu CR80 85,6 × 53,98 mm. Nomor anggota: <b>' + esc(memberCardNo(profile) || "belum terbit — lengkapi NIK di Profil Saya") + "</b></p>";
 }
 async function openMemberCard(profile) {
   currentCardProfile = profile;
@@ -2030,7 +2027,7 @@ async function openMemberCard(profile) {
    tampilkan nomornya dan arahkan login/hubungi pengurus. */
 function publicMemberView(p) {
   return { id: p.id, name: p.name || "", school: p.school || "", city: p.city || "",
-           photo_url: p.photo_url || "", status: p.status, created_at: p.created_at };
+           photo_url: p.photo_url || "", status: p.status, created_at: p.created_at, nta: p.nta || "" };
 }
 async function lookupVerification() {
   const v = state.verification;
@@ -2289,6 +2286,7 @@ function pagePortal() {
       '<label class="field"><span>Jabatan</span><input class="input" name="jabatan" value="' + esc(p.jabatan||"") + '"></label>' +
       '<label class="field"><span>Mata pelajaran</span><input class="input" name="mapel" value="' + esc(p.mapel||"") + '"></label>' +
       '<label class="field"><span>NUPTK</span><input class="input" name="nuptk" value="' + esc(p.nuptk||"") + '"></label>' +
+      '<label class="field"><span>Bukti bayar registrasi KTA Rp100.000</span><input class="input" type="file" name="payment_file" accept="image/jpeg,image/png"><small>Transfer BRI 0034-01-001489-56-7 a.n. PERKUMPULAN PENDIDIK VOKASI INDONESIA. KTA terbit setelah pengurus cek pembayaran.</small></label>' +
       '<button class="btn btn-pine btn-sm" type="submit">Simpan Profil</button><div id="profile-result"></div>' +
     "</form></div>" +
   "</aside></div></div></section>";
@@ -2315,7 +2313,7 @@ async function doRegister(data) {
   }
   const { data: res, error } = await sb.auth.signUp({
     email: data.email, password: data.password,
-    options: { data: { name: data.name, school: data.school, city: data.city, phone: data.phone, nip: data.nip } }
+    options: { data: { name: data.name, school: data.school, city: data.city, phone: data.phone, nip: data.nip, nik: data.nik, birth_place: data.birth_place, birth_date: data.birth_date, address: data.address, school_address: data.school_address, jabatan: data.jabatan, mapel: data.mapel, nuptk: data.nuptk } }
   });
   if (error) throw new Error(error.message);
   return { needsConfirm: !(res && res.session) };
@@ -3266,6 +3264,8 @@ document.addEventListener("submit", async (e) => {
           throw new Error("Kolom foto belum ada. Pengelola perlu menjalankan sql-foto-profil.sql sekali di Supabase SQL Editor, lalu coba lagi.");
         patch.photo_url = await uploadProfilePhoto(photoInput.files[0]);
       }
+      const payInput = form.querySelector('input[name="payment_file"]');
+      if (payInput && payInput.files && payInput.files[0]) patch.payment_proof_url = await uploadProfilePhoto(payInput.files[0]);
       try { await updateProfileRow(state.profile.id, patch); }
       catch (err) {
         if (/photo_url/.test(err.message || ""))
