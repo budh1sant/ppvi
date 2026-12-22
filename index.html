@@ -1144,7 +1144,7 @@ async function refreshAuth() {
       if (prof) state.profile = prof;
       else {
         const meta = user.user_metadata || {};
-        const ins = { id: user.id, email: user.email || "", name: meta.name || "", school: meta.school || "", city: meta.city || "", phone: meta.phone || "", nip: meta.nip || "" };
+        const ins = { id: user.id, email: user.email || "", name: meta.name || "", school: meta.school || "", city: meta.city || "", phone: meta.phone || "", nip: meta.nip || "", nik: meta.nik || "", birth_place: meta.birth_place || "", birth_date: meta.birth_date || null, address: meta.address || "", school_address: meta.school_address || "", jabatan: meta.jabatan || "", mapel: meta.mapel || "", nuptk: meta.nuptk || "" };
         const { data: created } = await sb.from("ppvi_profiles").insert(ins).select().single();
         state.profile = created || Object.assign({ role: "member", status: "pending" }, ins);
       }
@@ -1770,10 +1770,10 @@ function certHTML(reg, ev, profile) {
 /* ================= Kartu anggota PPVI ================= */
 let currentCardProfile = null;
 function memberCardNo(profile) {
-  const year = profile && profile.created_at ? new Date(profile.created_at).getFullYear() : new Date().getFullYear();
-  const raw = String((profile && profile.id) || "").replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
-  const shortId = (raw.slice(-6) || "000001").padStart(6, "0");
-  return "PPVI-" + year + "-" + shortId;
+  if (profile && profile.nta) return profile.nta;
+  const d = profile && profile.created_at ? new Date(profile.created_at) : new Date();
+  const nik4 = String((profile && profile.nik) || "0000").replace(/\D/g,"").slice(0,4).padStart(4,"0");
+  return nik4 + String(d.getFullYear()).slice(-2) + String(d.getMonth()+1).padStart(2,"0") + "0000649";
 }
 function loadCardImage(src) {
   return new Promise((resolve) => {
@@ -2223,6 +2223,14 @@ function pagePortal() {
       '<label class="field"><span>Provinsi</span>' + citySelectHTML("") + '</label>' +
       '<label class="field"><span>Nomor WhatsApp</span><input class="input" name="phone" inputmode="tel" maxlength="20" placeholder="08…"><small>Hanya terlihat oleh pengurus, tidak tampil publik.</small></label>' +
       '<label class="field"><span>NIP/NUPTK</span><input class="input" name="nip" maxlength="30"><small>Opsional. Hanya terlihat oleh pengurus.</small></label>' +
+      '<label class="field"><span>NIK *</span><input class="input" name="nik" inputmode="numeric" maxlength="16" required><small>Untuk nomor KTA, hanya terlihat pengurus.</small></label>' +
+      '<label class="field"><span>Tempat lahir</span><input class="input" name="birth_place" maxlength="80"></label>' +
+      '<label class="field"><span>Tanggal lahir</span><input class="input" name="birth_date" type="date"></label>' +
+      '<label class="field"><span>Alamat domisili</span><input class="input" name="address" maxlength="200"></label>' +
+      '<label class="field"><span>Alamat satuan pendidikan</span><input class="input" name="school_address" maxlength="200"></label>' +
+      '<label class="field"><span>Jabatan</span><select class="input" name="jabatan"><option value="">Pilih</option><option>Kepala SMK</option><option>Pendamping SMK</option><option>Guru SMK</option><option>Dosen Vokasi</option><option>Aktivis Pendidikan Vokasi</option><option>DU/DI</option></select></label>' +
+      '<label class="field"><span>Mata pelajaran</span><input class="input" name="mapel" maxlength="80"></label>' +
+      '<label class="field"><span>NUPTK</span><input class="input" name="nuptk" maxlength="30"></label>' +
       "</div>" +
       '<button class="btn btn-amber" type="submit" style="width:100%">Daftar sebagai Anggota</button>' +
       '<p class="muted" style="font-size:.85rem;margin-top:.7rem">Setelah daftar, akun diverifikasi pengurus. Selama menunggu, Anda tetap bisa masuk dan melengkapi profil.</p>' +
@@ -2273,6 +2281,14 @@ function pagePortal() {
       '<label class="field"><span>Provinsi</span>' + citySelectHTML(p.city) + '</label>' +
       '<label class="field"><span>Nomor WhatsApp</span><input class="input" name="phone" value="' + esc(p.phone) + '" inputmode="tel" maxlength="20"><small>Hanya terlihat pengurus.</small></label>' +
       '<label class="field"><span>NIP/NUPTK</span><input class="input" name="nip" value="' + esc(p.nip) + '" maxlength="30"><small>Hanya terlihat pengurus.</small></label>' +
+      '<label class="field"><span>NIK</span><input class="input" name="nik" value="' + esc(p.nik||"") + '" inputmode="numeric" maxlength="16"><small>Untuk nomor KTA.</small></label>' +
+      '<label class="field"><span>Tempat lahir</span><input class="input" name="birth_place" value="' + esc(p.birth_place||"") + '"></label>' +
+      '<label class="field"><span>Tanggal lahir</span><input class="input" name="birth_date" type="date" value="' + esc(p.birth_date||"") + '"></label>' +
+      '<label class="field"><span>Alamat domisili</span><input class="input" name="address" value="' + esc(p.address||"") + '"></label>' +
+      '<label class="field"><span>Alamat satuan pendidikan</span><input class="input" name="school_address" value="' + esc(p.school_address||"") + '"></label>' +
+      '<label class="field"><span>Jabatan</span><input class="input" name="jabatan" value="' + esc(p.jabatan||"") + '"></label>' +
+      '<label class="field"><span>Mata pelajaran</span><input class="input" name="mapel" value="' + esc(p.mapel||"") + '"></label>' +
+      '<label class="field"><span>NUPTK</span><input class="input" name="nuptk" value="' + esc(p.nuptk||"") + '"></label>' +
       '<button class="btn btn-pine btn-sm" type="submit">Simpan Profil</button><div id="profile-result"></div>' +
     "</form></div>" +
   "</aside></div></div></section>";
@@ -3243,7 +3259,7 @@ document.addEventListener("submit", async (e) => {
       }
     }
     else if (form.id === "form-profile") {
-      const patch = { name: data.name, school: data.school, city: data.city, phone: data.phone, nip: data.nip };
+      const patch = { name: data.name, school: data.school, city: data.city, phone: data.phone, nip: data.nip, nik: data.nik, birth_place: data.birth_place, birth_date: data.birth_date || null, address: data.address, school_address: data.school_address, jabatan: data.jabatan, mapel: data.mapel, nuptk: data.nuptk };
       const photoInput = form.querySelector("#profile-photo");
       if (photoInput && photoInput.files && photoInput.files[0]) {
         if (!isDemo() && !("photo_url" in state.profile))
