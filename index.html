@@ -1921,7 +1921,7 @@ async function drawMemberCard(canvas, profile, side) {
     ctx.font = "600 16px 'Plus Jakarta Sans', sans-serif"; ctx.fillText("SK KEMENKUMHAM: AHU-0001868.AH.01.07.TAHUN 2021", 52, 560); ctx.fillText("NPWP: 41.550.630.2-513.000", 52, 582);
     ctx.font = "800 27px 'Plus Jakarta Sans', sans-serif";
     const signer = "Dr. EDY SISWANTO, S.Pd., M.Pd.";
-    const signerFit = fitCardText(ctx, signer, 400, 2, 27, 20, "800", "'Plus Jakarta Sans', sans-serif");
+    const signerFit = fitCardText(ctx, signer, 400, 1, 24, 18, "800", "'Plus Jakarta Sans', sans-serif");
     signerFit.lines.forEach((l, i) => ctx.fillText(l, 560, 522 + i * signerFit.lineHeight));
     ctx.font = "600 22px 'Plus Jakarta Sans', sans-serif";
     ctx.fillText("NTA  " + "332421030000001", 560, 522 + signerFit.lines.length * signerFit.lineHeight + 8);
