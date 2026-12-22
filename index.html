@@ -1899,7 +1899,7 @@ async function drawMemberCard(canvas, profile, side) {
     ctx.fillText("Signature:", 52, 238);
     ctx.fillStyle = "#ffffff"; ctx.fillRect(286, 190, 520, 72);
     
-    if (stampImg) { ctx.globalAlpha=.9; ctx.drawImage(stampImg, 610, 435, 70, 70); if(sigImg) ctx.drawImage(sigImg,690,445,220,55); ctx.globalAlpha=1; }
+    if (stampImg) { ctx.globalAlpha=.9; if(sigImg) ctx.drawImage(sigImg,690,445,220,55); ctx.drawImage(stampImg, 660, 430, 85, 85); ctx.globalAlpha=1; }
     const qrText = (profile && profile.nta) ? "https://" + SITE_DOMAIN + "/?verifikasi=" + encodeURIComponent(no) : "https://" + SITE_DOMAIN + "/";
     const qx = 150, qy = 316, qs = 196;
     ctx.fillStyle = "#ffffff"; ctx.fillRect(qx - 14, qy - 14, qs + 28, qs + 28);
@@ -1915,7 +1915,7 @@ async function drawMemberCard(canvas, profile, side) {
     ctx.fillText("Dikeluarkan di : Jogjakarta", 560, 356);
     ctx.fillText("Pada tanggal   : " + issuedText, 560, 390);
     ctx.fillText("Ketua Umum", 560, 424);
-    ctx.font = "600 13px 'Plus Jakarta Sans', sans-serif"; ctx.fillText("SK KEMENKUMHAM: AHU-0001868.AH.01.07.TAHUN 2021", 52, 545); ctx.fillText("NPWP: 41.550.630.2-513.000", 52, 565);
+    ctx.font = "600 13px 'Plus Jakarta Sans', sans-serif"; ctx.fillText("SK KEMENKUMHAM: AHU-0001868.AH.01.07.TAHUN 2021", 52, 590); ctx.fillText("NPWP: 41.550.630.2-513.000", 52, 612);
     ctx.font = "800 27px 'Plus Jakarta Sans', sans-serif";
     const signer = "Dr. EDY SISWANTO, S.Pd., M.Pd.";
     const signerFit = fitCardText(ctx, signer, 400, 1, 24, 18, "800", "'Plus Jakarta Sans', sans-serif");
