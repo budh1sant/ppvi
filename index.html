@@ -1915,18 +1915,18 @@ async function drawMemberCard(canvas, profile, side) {
     }
     if (logoImg) { ctx.fillStyle="#ffffff"; ctx.beginPath(); ctx.arc(qx+qs/2,qy+qs/2,34,0,7); ctx.fill(); ctx.drawImage(logoImg,qx+qs/2-30,qy+qs/2-30,60,60); }
     ctx.fillStyle = "#ffffff"; ctx.font = "600 24px 'Plus Jakarta Sans', sans-serif";
-    ctx.fillText("Dikeluarkan di : " + (s.issued_place || "Jogjakarta"), 560, 356);
+    ctx.fillText("Dikeluarkan di : Jogjakarta", 560, 356);
     ctx.fillText("Pada tanggal   : " + issuedText, 560, 390);
-    ctx.fillText(s.signer_title || "Ketua Umum", 560, 424);
+    ctx.fillText("Ketua Umum", 560, 424);
     ctx.font = "600 16px 'Plus Jakarta Sans', sans-serif"; ctx.fillText("SK KEMENKUMHAM NOMOR: AHU-0001868.AH.01.07.TAHUN 2021", 52, 548); ctx.fillText("NPWP: 41.550.630.2-513.000  •  www.ppvi.or.id  •  info@ppvi.or.id", 52, 570);
     ctx.font = "800 27px 'Plus Jakarta Sans', sans-serif";
-    const signer = s.signer_name || s.ketua_name || "Dr. EDY SISWANTO, S.Pd., M.Pd.";
+    const signer = "Dr. EDY SISWANTO, S.Pd., M.Pd.";
     const signerFit = fitCardText(ctx, signer, 400, 2, 27, 20, "800", "'Plus Jakarta Sans', sans-serif");
     signerFit.lines.forEach((l, i) => ctx.fillText(l, 560, 522 + i * signerFit.lineHeight));
     ctx.font = "600 22px 'Plus Jakarta Sans', sans-serif";
-    ctx.fillText("NTA  " + (s.signer_nta || "332421030000001"), 560, 522 + signerFit.lines.length * signerFit.lineHeight + 8);
+    ctx.fillText("NTA  " + "332421030000001", 560, 522 + signerFit.lines.length * signerFit.lineHeight + 8);
     ctx.fillStyle = "#facc15"; ctx.font = "600 20px 'Plus Jakarta Sans', sans-serif";
-    wrapCardText(ctx, "Jika menemukan kartu ini, mohon dikembalikan ke Sekretariat PPVI: " + (s.secretariat || "Gedung Sekolah Pascasarjana Universitas Negeri Yogyakarta (SPs UNY) Lantai 2, Kampus Karangmalang, Jl. Colombo No. 1 Yogyakarta 55281"), 52, 578, 880, 26, 2);
+    wrapCardText(ctx, "Jika menemukan kartu ini, mohon dikembalikan ke Sekretariat PPVI: Gedung Sekolah Pascasarjana Universitas Negeri Yogyakarta (SPs UNY) Lantai 2, Kampus Karangmalang, Jl. Colombo No. 1 Yogyakarta 55281", 52, 578, 880, 26, 2);
     return canvas;
   }
   /* Depan seperti contoh: panel biru kiri, foto, logo kanan atas. */
