@@ -1902,7 +1902,7 @@ async function drawMemberCard(canvas, profile, side) {
     ctx.fillText("Signature:", 52, 238);
     ctx.fillStyle = "#ffffff"; ctx.fillRect(286, 190, 520, 72);
     
-    if (stampImg) { ctx.globalAlpha=.9; ctx.globalAlpha=.85; ctx.drawImage(stampImg, 610, 415, 95, 95); ctx.globalAlpha=1; if(sigImg) ctx.drawImage(sigImg,700,440,210,55); ctx.globalAlpha=1; }
+    if (stampImg) { ctx.globalAlpha=.9; ctx.fillStyle="rgba(255,255,255,.92)"; ctx.fillRect(600,408,330,100); ctx.drawImage(stampImg, 610, 412, 92, 92); if(sigImg) ctx.drawImage(sigImg,705,438,215,58); ctx.globalAlpha=1; }
     const qrText = "https://" + SITE_DOMAIN + "/?verifikasi=" + encodeURIComponent(no);
     const qx = 150, qy = 316, qs = 196;
     ctx.fillStyle = "#ffffff"; ctx.fillRect(qx - 14, qy - 14, qs + 28, qs + 28);
