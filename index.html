@@ -918,18 +918,20 @@ const OFFICIAL_KOP_LINES = [
   "INDONESIA",
   "(PPVI)"
 ];
+const OFFICIAL_SECRETARIAT = "Sekretariat : Gedung Sekolah Pascasarjana Universitas Negeri Yogyakarta (SPs UNY) Lantai 2, Kampus Karangmalang, Jl. Colombo No. 1 Yogyakarta 55281";
 const OFFICIAL_SECRETARIAT_LINES = [
-  "Sekertariat : -",
-  SITE_DOMAIN
+  OFFICIAL_SECRETARIAT,
+  "website: www.ppvi.or.id",
+  "e-mail: info@ppvi.or.id"
 ];
 function officialSecretariatHTML() {
   return OFFICIAL_SECRETARIAT_LINES.map((line) => "<p>" + esc(line) + "</p>").join("");
 }
 function officialWebsiteHTML() {
-  return '<p><a href="https://' + SITE_DOMAIN + '">' + SITE_DOMAIN + "</a></p>";
+  return '<p>website: <a href="https://www.' + SITE_DOMAIN + '">www.' + SITE_DOMAIN + "</a></p>";
 }
 function officialWebsiteMetaHTML() {
-  return '<p class="meta"><span>' + icon("globe", 15) + '<a href="https://' + SITE_DOMAIN + '">' + SITE_DOMAIN + "</a></span></p>";
+  return '<p class="meta"><span>' + icon("globe", 15) + 'website: <a href="https://www.' + SITE_DOMAIN + '">www.' + SITE_DOMAIN + "</a></span></p>";
 }
 /* Ilustrasi bawaan slider (tertanam di berkas, tanpa gambar eksternal).
    Begitu pengelola mengunggah foto, foto itulah yang tampil. */
@@ -978,7 +980,7 @@ const DEFAULT_SETTINGS = {
   visi: "Terwujudnya pendidik vokasi Indonesia yang profesional, inovatif, dan berdaya saing global.",
   misi: "Mengembangkan kompetensi pedagogik dan profesional pendidik vokasi.\nMemfasilitasi kolaborasi penyusunan perangkat ajar dan asesmen.\nMendorong inovasi pembelajaran berbasis teknologi dan kecerdasan artifisial.\nMembangun jejaring dengan dunia usaha, dunia industri, dan perguruan tinggi.",
   ketua_name: "", ketua_title: "Ketua PPVI", sambutan: "",
-  secretariat: "Sekertariat : -", address: "", email: "", phone: "", whatsapp: "",
+  secretariat: "Sekretariat : Gedung Sekolah Pascasarjana Universitas Negeri Yogyakarta (SPs UNY) Lantai 2, Kampus Karangmalang, Jl. Colombo No. 1 Yogyakarta 55281", address: "", email: "info@ppvi.or.id", phone: "", whatsapp: "",
   instagram: "", youtube: "",
   signer_name: "", signer_title: "Ketua PPVI",
   cert_prefix: "PPVI"
@@ -1109,6 +1111,9 @@ async function loadPublic() {
   const map = {};
   (settings.data || []).forEach((r) => { map[r.key] = r.value; });
   state.settings = Object.assign({}, DEFAULT_SETTINGS, map);
+  if (!String(state.settings.secretariat || "").trim() || /^seke?rtariat\s*:\s*-?$/i.test(String(state.settings.secretariat).trim()))
+    state.settings.secretariat = OFFICIAL_SECRETARIAT;
+  if (!String(state.settings.email || "").trim()) state.settings.email = "info@ppvi.or.id";
   state.programs = programs.data && programs.data.length ? programs.data : DEFAULT_PROGRAMS;
   state.events = events.data || [];
   state.materials = materials.data || [];
@@ -1366,7 +1371,7 @@ function shellHTML(content) {
     s.secretariat ? "<p>" + esc(s.secretariat) + "</p>" : "",
     s.address ? "<p>" + esc(s.address) + "</p>" : "",
     (s.secretariat || s.address) ? officialWebsiteHTML() : "",
-    s.email ? '<p><a href="mailto:' + esc(s.email) + '">' + esc(s.email) + "</a></p>" : "",
+    s.email ? '<p>e-mail: <a href="mailto:' + esc(s.email) + '">' + esc(s.email) + "</a></p>" : "",
     s.phone ? "<p>" + esc(s.phone) + "</p>" : "",
     s.whatsapp ? '<p><a href="' + waLink(s.whatsapp) + '" target="_blank" rel="noopener">WhatsApp Pengurus</a></p>' : ""
   ].join("");
@@ -1617,7 +1622,7 @@ function pageProfil() {
       (s.secretariat ? '<p class="prose" style="margin-top:.5rem">' + nl2p(s.secretariat) + "</p>" : "") +
       (s.address ? '<p class="meta"><span>' + icon("pin", 15) + esc(s.address) + "</span></p>" : "") +
       ((s.secretariat || s.address) ? officialWebsiteMetaHTML() : "") +
-      (s.email ? '<p class="meta"><span>' + icon("mail", 15) + esc(s.email) + "</span></p>" : "") +
+      (s.email ? '<p class="meta"><span>' + icon("mail", 15) + "e-mail: " + esc(s.email) + "</span></p>" : "") +
       (s.phone ? '<p class="meta"><span>' + icon("phone", 15) + esc(s.phone) + "</span></p>" : "") +
       (s.ketua_name && !s.sambutan ? '<p style="margin-top:1rem"><b style="color:var(--pine)">' + esc(s.ketua_name) + '</b><br><span class="muted">' + esc(s.ketua_title) + "</span></p>" : "") +
     "</div>" +
@@ -1746,7 +1751,7 @@ function pageKontak() {
         (s.secretariat ? '<p class="prose" style="margin-top:.5rem">' + nl2p(s.secretariat) + "</p>" : "") +
         (s.address ? '<p class="meta"><span>' + icon("pin", 15) + esc(s.address) + "</span></p>" : "") +
         ((s.secretariat || s.address) ? officialWebsiteMetaHTML() : "") +
-        (s.email ? '<p class="meta"><span>' + icon("mail", 15) + '<a href="mailto:' + esc(s.email) + '">' + esc(s.email) + "</a></span></p>" : "") +
+        (s.email ? '<p class="meta"><span>' + icon("mail", 15) + 'e-mail: <a href="mailto:' + esc(s.email) + '">' + esc(s.email) + "</a></span></p>" : "") +
         (s.phone ? '<p class="meta"><span>' + icon("phone", 15) + esc(s.phone) + "</span></p>" : "") +
         (s.whatsapp ? '<a class="btn btn-amber btn-sm" style="margin-top:.8rem" href="' + waLink(s.whatsapp, "Assalamualaikum, saya ingin bertanya tentang PPVI.") + '" target="_blank" rel="noopener">Chat WhatsApp</a>' : "") +
       "</div>" +
@@ -3359,8 +3364,8 @@ function chatContactLines() {
   if (st.secretariat) lines.push(st.secretariat);
   if (st.address) lines.push(st.address);
   if (!lines.length) lines.push.apply(lines, OFFICIAL_SECRETARIAT_LINES);
-  else if (lines.indexOf(SITE_DOMAIN) < 0) lines.push(SITE_DOMAIN);
-  if (st.email) lines.push("Email: " + st.email);
+  else lines.push("website: www.ppvi.or.id");
+  lines.push("e-mail: " + (st.email || "info@ppvi.or.id"));
   if (st.phone) lines.push("Telepon: " + st.phone);
   return lines;
 }
