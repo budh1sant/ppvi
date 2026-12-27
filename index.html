@@ -2216,6 +2216,14 @@ function pageDashboard() {
     '<section class="block"><div class="wrap">' + body + "</div></section>";
 }
 
+
+function paymentInstructionHTML() {
+  return '<div class="note note-warn" style="border:2px solid #d97706;font-size:1rem;line-height:1.6">' +
+    '<b>Bayar Registrasi KTA Rp100.000</b><br>' +
+    'Transfer ke BRI <b>0034-01-001489-56-7</b><br>' +
+    'a.n. <b>PERKUMPULAN PENDIDIK VOKASI INDONESIA</b><br>' +
+    'Setelah transfer, upload bukti bayar di profil Anda (kolom Bukti bayar registrasi KTA), lalu klik Simpan Profil. KTA terbit setelah pengurus cek pembayaran.</div>';
+}
 function pagePortal() {
   if (!state.profile) {
     const tab = ui.portalTab;
@@ -2248,7 +2256,7 @@ function pagePortal() {
       '<label class="field"><span>NUPTK</span><input class="input" name="nuptk" maxlength="30"></label>' +
       "</div>" +
       '<button class="btn btn-amber" type="submit" style="width:100%">Daftar sebagai Anggota</button>' +
-      '<p class="muted" style="font-size:.85rem;margin-top:.7rem">Setelah daftar, akun diverifikasi pengurus. Selama menunggu, Anda tetap bisa masuk dan melengkapi profil.</p>' +
+      '<p class="muted" style="font-size:.85rem;margin-top:.7rem">Setelah daftar, bayar registrasi KTA Rp100.000 (instruksi tampil setelah daftar berhasil), upload bukti bayar di profil, lalu akun diverifikasi pengurus. Selama menunggu, Anda tetap bisa masuk dan melengkapi profil.</p>' +
       '<div id="register-result"></div></form>';
     return pageHero("Portal Anggota", "Portal Anggota", "Masuk untuk mendaftar kegiatan dan mengambil sertifikat digital.") +
     '<section class="block"><div class="wrap" style="max-width:42rem">' + demoNote +
@@ -2281,6 +2289,7 @@ function pagePortal() {
       '<p style="margin-top:.5rem">' + statusChip(p.status) + (p.role === "admin" ? ' <span class="chip grey">Pengelola</span>' : "") + "</p></div></div>" +
       '<button class="btn btn-ghost btn-sm" id="btn-logout">' + icon("logout", 15) + "Keluar</button></div>" +
       (p.status === "pending" ? '<div class="note note-warn">Akun Anda menunggu verifikasi pengurus. Setelah terverifikasi, Anda dapat mendaftar kegiatan.</div>' : "") +
+      (!p.payment_proof_url ? paymentInstructionHTML() : "") +
       (p.status === "rejected" ? '<div class="note note-err">Pendaftaran akun Anda belum disetujui. Hubungi pengurus melalui halaman Kontak.</div>' : "") +
       (isAdmin() ? '<p style="margin-top:.8rem"><button class="btn btn-pine btn-sm" data-go="pengelola">Buka Panel Pengelola</button></p>' : "") +
     "</div>" +
@@ -3278,6 +3287,8 @@ document.addEventListener("submit", async (e) => {
       await reloadAll();
       if (res.needsConfirm) {
         ui.portalTab = "masuk"; render();
+        const lr = document.getElementById("login-result");
+        if (lr) lr.innerHTML = '<div class="note note-ok">Pendaftaran diterima. Periksa email untuk konfirmasi, lalu masuk dan upload bukti bayar di profil.</div>' + paymentInstructionHTML();
         toast("Pendaftaran diterima. Periksa email untuk konfirmasi, lalu masuk.");
       } else {
         render();
