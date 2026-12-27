@@ -2010,11 +2010,11 @@ async function drawMemberCard(canvas, profile, side) {
   const label = (t, yy) => { ctx.fillStyle = "#111111"; ctx.font = "800 26px 'Plus Jakarta Sans', sans-serif"; ctx.fillText(t, 392, yy); };
   label("NTA :", y);
   ctx.fillStyle = "#e5e7eb"; ctx.fillRect(505, y - 36, 462, 50);
-  ctx.fillStyle = "#111111"; ctx.font = "600 29px 'Plus Jakarta Sans', sans-serif";
+  ctx.fillStyle = "#111111"; ctx.font = "600 24px 'Plus Jakarta Sans', sans-serif";
   ctx.fillText(no, 525, y); y += 60;
   label("Satpen :", y);
   const satpen = [profile.school, profile.city].filter(Boolean).join(" - ") || "-";
-  const satFit = fitCardText(ctx, satpen.toUpperCase(), 442, 2, 23, 18, "600", "'Plus Jakarta Sans', sans-serif");
+  const satFit = fitCardText(ctx, satpen.toUpperCase(), 442, 2, 24, 18, "600", "'Plus Jakarta Sans', sans-serif");
   satFit.lines.forEach((l) => { ctx.fillText(l, 525, y); y += satFit.lineHeight; });
   y += 22;
   label("Issued :", y);
