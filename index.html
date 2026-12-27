@@ -1958,10 +1958,10 @@ async function drawMemberCard(canvas, profile, side) {
         if (qr.isDark(r, c)) ctx.fillRect(qx + c * cell, qy + r * cell, Math.ceil(cell), Math.ceil(cell));
     }
     if (logoImg) { ctx.fillStyle="#ffffff"; ctx.beginPath(); ctx.arc(qx+qs/2,qy+qs/2,32,0,7); ctx.fill(); ctx.drawImage(logoImg,qx+qs/2-28,qy+qs/2-28,56,56); }
-    ctx.fillStyle = "#fde047"; ctx.font = "600 16px 'Plus Jakarta Sans', sans-serif";
-    ctx.fillText("Jika menemukan kartu ini, mohon bisa dikembalikan ke kantor Sekretariat Pusat :", 30, 552);
-    ctx.fillText("Gedung Sekolah Pascasarjana Universitas Negeri Yogyakarta (SPs UNY) Lt. 2,", 30, 578);
-    ctx.fillText("Kampus Karangmalang, Jl. Colombo No. 1 Yogyakarta 55281", 30, 604);
+    ctx.fillStyle = "#fde047"; ctx.font = "600 13px 'Plus Jakarta Sans', sans-serif";
+    ctx.fillText("Jika menemukan kartu ini, mohon bisa dikembalikan ke kantor Sekretariat Pusat :", 30, 550);
+    ctx.fillText("Gedung Sekolah Pascasarjana Universitas Negeri Yogyakarta (SPs UNY) Lt. 2,", 30, 568);
+    ctx.fillText("Kampus Karangmalang, Jl. Colombo No. 1 Yogyakarta 55281", 30, 586);
     ctx.fillStyle = "#ffffff"; ctx.font = "600 23px 'Plus Jakarta Sans', sans-serif";
     ctx.fillText("Dikeluarkan di : Jogjakarta", 694, 386);
     ctx.fillText("Pada tanggal   : " + issuedText, 694, 418);
@@ -1971,7 +1971,7 @@ async function drawMemberCard(canvas, profile, side) {
     signerFit.lines.forEach((l) => ctx.fillText(l, 694, 548));
     ctx.font = "600 22px 'Plus Jakarta Sans', sans-serif";
     ctx.fillText("NTA  " + "332421030000001", 694, 580);
-    ctx.fillStyle = "#fde047"; ctx.font = "600 17px 'Plus Jakarta Sans', sans-serif"; ctx.textAlign = "right";
+    ctx.fillStyle = "#fde047"; ctx.font = "600 13px 'Plus Jakarta Sans', sans-serif"; ctx.textAlign = "right";
     ctx.fillText("SK KEMENKUM NO. : AHU-0001868.AH.01.07.TAHUN 2021", W - 24, 622);
     ctx.textAlign = "left";
     return canvas;
