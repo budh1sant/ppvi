@@ -2706,9 +2706,11 @@ function adminAnggota() {
       (p.phone ? " · WA " + esc(p.phone) : "") + (p.nip ? " · NIP/NUPTK " + esc(p.nip) : "") + "</p>" +
       '<p style="margin-top:.45rem">' + statusChip(p.status) + (p.role === "admin" ? ' <span class="chip grey">Pengelola</span>' : "") +
       (p.payment_proof_url ? ' <span class="chip green">Bukti bayar ada</span>' : ' <span class="chip red">Belum upload bukti bayar</span>') +
+      (p.nta ? ' <span class="chip green">NTA ' + esc(p.nta) + '</span>' : ' <span class="chip red">NTA belum terbit</span>') +
       ' <span class="muted" style="font-size:.82rem">daftar ' + fmtDate(p.created_at) + "</span></p></div>" +
       '<div class="row-actions">' + wa +
         (p.payment_proof_url ? '<a class="btn btn-soft btn-sm" href="' + esc(p.payment_proof_url) + '" target="_blank" rel="noopener">Lihat Bukti Bayar</a>' : "") +
+        (p.status === "approved" && p.payment_proof_url && !p.nta ? '<button class="btn btn-pine btn-sm" data-member-nta="' + esc(p.id) + '">Terbitkan NTA</button>' : "") +
         (p.status === "approved" ? '<button class="btn btn-amber btn-sm" data-member-card="' + esc(p.id) + '">Kartu</button>' : "") +
         (p.status !== "approved" ? '<button class="btn btn-pine btn-sm" data-member-status="' + esc(p.id) + ':approved">Setujui</button>' : "") +
         (p.status !== "rejected" && p.role !== "admin" ? '<button class="btn btn-danger btn-sm" data-member-status="' + esc(p.id) + ':rejected">Tolak</button>' : "") +
@@ -3068,6 +3070,35 @@ function resultBox(id, ok, text) {
 }
 
 /* ================= Aksi data lanjutan ================= */
+async function issueMemberNta(member) {
+  if (!member) throw new Error("Anggota tidak ditemukan.");
+  if (member.nta) return member.nta;
+  if (member.status !== "approved") throw new Error("Anggota belum terverifikasi.");
+  if (!member.payment_proof_url) throw new Error("Bukti bayar belum ada.");
+  let nik = String(member.nik || "").replace(/[^0-9]/g, "");
+  if (!/^[0-9]{16}$/.test(nik)) {
+    nik = String(window.prompt("NIK " + (member.name || "anggota") + " belum lengkap. Masukkan NIK 16 digit untuk menerbitkan NTA:", nik) || "").replace(/[^0-9]/g, "");
+    if (!/^[0-9]{16}$/.test(nik)) throw new Error("NTA belum diterbitkan: NIK harus 16 digit.");
+  }
+  if (isDemo()) {
+    const used = new Set(DEMO.profiles.map((x) => String(x.nta || "").slice(-7)));
+    let seq = 649;
+    while (used.has(String(seq).padStart(7, "0"))) seq++;
+    const now = new Date();
+    const yymm = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Jakarta", year: "2-digit", month: "2-digit" }).formatToParts(now)
+      .reduce((o, x) => (o[x.type] = x.value, o), {});
+    member.nik = nik;
+    member.nta = nik.slice(0, 4) + yymm.year + yymm.month + String(seq).padStart(7, "0");
+    return member.nta;
+  }
+  const { data, error } = await sb.rpc("ppvi_terbitkan_nta", { p_member_id: member.id, p_nik: nik });
+  if (!error && data) return String(data);
+  /* Cadangan bila SQL RPC belum dijalankan: update memicu trigger NTA lama. */
+  await updateProfileRow(member.id, { nik: nik, status: "approved", nta: null });
+  const { data: fresh, error: readError } = await sb.from("ppvi_profiles").select("nta").eq("id", member.id).maybeSingle();
+  if (!readError && fresh && fresh.nta) return String(fresh.nta);
+  throw new Error("NTA belum tersimpan. Jalankan sql-terbitkan-nta-ppvi.sql sekali di Supabase SQL Editor, lalu klik Terbitkan NTA lagi." + (error ? " (" + error.message + ")" : ""));
+}
 async function updateProfileRow(id, patch) {
   if (isDemo()) {
     const p = DEMO.profiles.find((x) => String(x.id) === String(id));
@@ -3098,7 +3129,7 @@ function nextCertNo() {
 
 /* ================= Peristiwa global ================= */
 document.addEventListener("click", async (e) => {
-  const t = e.target.closest("[data-go],[data-event],[data-evfilter],[data-matcat],[data-portaltab],[data-admintab],[data-add],[data-edit],[data-del],[data-close-modal],[data-video],[data-cert],[data-unregister],[data-member-status],[data-member-role],[data-reg-status],[data-issue-cert],[data-revoke-cert],[data-del-reg],[data-msg-read],[data-msg-del],[data-cert-dl],[data-member-card],[data-card-dl],[data-card-print],[data-slide-prev],[data-slide-next],[data-slide-dot],[data-slide-pause],[data-dash-city],button,a");
+  const t = e.target.closest("[data-go],[data-event],[data-evfilter],[data-matcat],[data-portaltab],[data-admintab],[data-add],[data-edit],[data-del],[data-close-modal],[data-video],[data-cert],[data-unregister],[data-member-status],[data-member-role],[data-member-nta],[data-reg-status],[data-issue-cert],[data-revoke-cert],[data-del-reg],[data-msg-read],[data-msg-del],[data-cert-dl],[data-member-card],[data-card-dl],[data-card-print],[data-slide-prev],[data-slide-next],[data-slide-dot],[data-slide-pause],[data-dash-city],button,a");
   if (!t) return;
   try {
     if (t.dataset.closeModal !== undefined && t.hasAttribute("data-close-modal")) { closeModal(); return; }
@@ -3245,6 +3276,14 @@ document.addEventListener("click", async (e) => {
         return;
       }
       await approve();
+      return;
+    }
+    if (t.dataset.memberNta) {
+      const member = (state.admin.profiles || []).find((x) => String(x.id) === String(t.dataset.memberNta));
+      openConfirm("Terbitkan NTA?", "NTA untuk " + ((member && member.name) || "anggota ini") + " akan dibuat dari 4 digit awal NIK + tahun-bulan + nomor urut, lalu disimpan. Lanjutkan?", "Ya, Terbitkan NTA", async () => {
+        const nta = await issueMemberNta(member);
+        await refreshAndRender("NTA terbit: " + nta);
+      });
       return;
     }
     if (t.dataset.memberRole) {
