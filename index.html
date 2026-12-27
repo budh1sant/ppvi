@@ -2136,16 +2136,74 @@ const PROVINSI_ALIAS = {
   "sulteng":"Sulawesi Tengah","sulbar":"Sulawesi Barat","sulsel":"Sulawesi Selatan",
   "sultra":"Sulawesi Tenggara","malut":"Maluku Utara"
 };
+/* Data lama kadang berisi kabupaten/kota, bukan provinsi
+   (mis. "Kab. Gresik"). Petakan ke provinsinya supaya dashboard
+   hanya menampilkan 38 provinsi; yang tidak dikenal masuk "Lainnya",
+   bukan tampil seolah-olah provinsi sendiri. */
+const KABKOTA_PROVINSI = {};
+[
+  ["Jawa Timur", "bangkalan|banyuwangi|blitar|bojonegoro|bondowoso|gresik|jember|jombang|kediri|lamongan|lumajang|madiun|magetan|malang|mojokerto|nganjuk|ngawi|pacitan|pamekasan|pasuruan|ponorogo|probolinggo|sampang|sidoarjo|situbondo|sumenep|trenggalek|tuban|tulungagung|batu|surabaya"],
+  ["Aceh", "banda aceh|lhokseumawe|langsa|sabang|subulussalam|aceh besar|aceh utara|aceh timur|aceh selatan|aceh barat|pidie|bireuen"],
+  ["Sumatera Utara", "medan|binjai|pematang siantar|tebing tinggi|tanjung balai|sibolga|padang sidempuan|gunungsitoli|deli serdang|langkat|karo|simalungun|asahan|labuhanbatu|serdang bedagai|batubara|tapanuli utara|tapanuli tengah|tapanuli selatan|nias|humbang hasundutan|toba|samosir|pakpak bharat|dairi|mandailing natal|padang lawas|padang lawas utara|labuhanbatu utara|labuhanbatu selatan"],
+  ["Sumatera Barat", "padang|bukittinggi|payakumbuh|solok|pariaman|sawahlunto|padang panjang|agam|tanah datar|pesisir selatan|sijunjung|dharmasraya|pasaman|pasaman barat|lima puluh kota|kepulauan mentawai"],
+  ["Riau", "pekanbaru|dumai|kampar|bengkalis|siak|indragiri hilir|indragiri hulu|pelalawan|rokan hulu|rokan hilir|kuantan singingi|kepulauan meranti"],
+  ["Kepulauan Riau", "tanjung pinang|tanjungpinang|batam|bintan|karimun|lingga|natuna|kepulauan anambas"],
+  ["Sumatera Selatan", "palembang|lubuklinggau|prabumulih|pagar alam|banyuasin|ogan ilir|ogan komering ilir|ogan komering ulu|ogan komering ulu timur|ogan komering ulu selatan|musi banyuasin|musi rawas|musi rawas utara|muara enim|lahat|empat lawang|penukal abab lematang ilir"],
+  ["Kepulauan Bangka Belitung", "pangkal pinang|pangkalpinang|bangka|belitung|bangka barat|bangka tengah|bangka selatan|belitung timur"],
+  ["Bengkulu", "bengkulu utara|bengkulu selatan|bengkulu tengah|rejang lebong|lebong|kepahiang|seluma|kaur|muko muko"],
+  ["Lampung", "bandar lampung|metro|lampung selatan|lampung tengah|lampung utara|lampung timur|lampung barat|pesawaran|pringsewu|tulang bawang|tulang bawang barat|way kanan|mesuji|pesisir barat|tanggamus"],
+  ["DKI Jakarta", "jakarta pusat|jakarta utara|jakarta barat|jakarta selatan|jakarta timur|kepulauan seribu|jakarta"],
+  ["Jawa Barat", "bandung|bogor|bekasi|depok|cimahi|sukabumi|cirebon|tasikmalaya|banjar|garut|cianjur|karawang|purwakarta|subang|indramayu|majalengka|kuningan|sumedang|ciamis|pangandaran|bandung barat"],
+  ["Banten", "tangerang|tangerang selatan|serang|cilegon|pandeglang|lebak"],
+  ["Jawa Tengah", "semarang|surakarta|solo|magelang|pekalongan|tegal|salatiga|banyumas|cilacap|kebumen|purworejo|wonosobo|klaten|boyolali|sragen|karanganyar|wonogiri|sukoharjo|grobogan|blora|rembang|pati|kudus|jepara|demak|kendal|batang|pemalang|brebes|purbalingga|banjarnegara|temanggung"],
+  ["DI Yogyakarta", "sleman|bantul|kulon progo|gunung kidul|gunungkidul|yogyakarta"],
+  ["Bali", "denpasar|badung|gianyar|tabanan|buleleng|karangasem|klungkung|bangli|jembrana"],
+  ["Nusa Tenggara Barat", "mataram|bima|lombok barat|lombok tengah|lombok timur|lombok utara|sumbawa|sumbawa barat|dompu"],
+  ["Nusa Tenggara Timur", "kupang|ende|sikka|maumere|flores timur|manggarai|manggarai barat|manggarai timur|belu|timor tengah selatan|timor tengah utara|alor|lembata|ngada|nagekeo|rote ndao|sabu raijua|sumba barat|sumba timur|sumba tengah|sumba barat daya|malaka"],
+  ["Kalimantan Barat", "pontianak|singkawang|kubu raya|mempawah|sambas|sanggau|sintang|kapuas hulu|ketapang|kayong utara|bengkayang|landak|melawi|sekadau"],
+  ["Kalimantan Tengah", "palangka raya|palangkaraya|kotawaringin barat|kotawaringin timur|kapuas|barito selatan|barito utara|barito timur|katingan|gunung mas|pulang pisau|seruyan|sukamara|lamandau|murung raya"],
+  ["Kalimantan Selatan", "banjarmasin|banjarbaru|banjar|tanah laut|tanah bumbu|kotabaru|kota baru|tabalong|hulu sungai tengah|hulu sungai selatan|hulu sungai utara|barito kuala|tapin|balangan"],
+  ["Kalimantan Timur", "samarinda|balikpapan|bontang|kutai kartanegara|kutai timur|kutai barat|paser|penajam paser utara|berau|mahakam ulu"],
+  ["Kalimantan Utara", "tanjung selor|tarakan|bulungan|malinau|nunukan|tana tidung"],
+  ["Sulawesi Utara", "manado|bitung|tomohon|kotamobagu|minahasa|minahasa utara|minahasa selatan|minahasa tenggara|bolaang mongondow|bolaang mongondow utara|bolaang mongondow selatan|bolaang mongondow timur|kepulauan sangihe|kepulauan talaud|sitaro"],
+  ["Gorontalo", "gorontalo utara|bone bolango|boalemo|pohuwato"],
+  ["Sulawesi Tengah", "palu|donggala|sigi|parigi moutong|poso|toli toli|buol|banggai|banggai kepulauan|banggai laut|morowali|morowali utara|tojo una una"],
+  ["Sulawesi Barat", "mamuju|majene|polewali mandar|mamasa|mamuju tengah|pasangkayu"],
+  ["Sulawesi Selatan", "makassar|parepare|palopo|gowa|maros|takalar|jeneponto|bantaeng|bulukumba|sinjai|bone|soppeng|wajo|sidrap|pinrang|enrekang|luwu|luwu timur|luwu utara|tana toraja|toraja utara|barru|pangkajene dan kepulauan|pangkep|kepulauan selayar"],
+  ["Sulawesi Tenggara", "kendari|baubau|bau bau|kolaka|kolaka timur|kolaka utara|konawe|konawe selatan|konawe utara|konawe kepulauan|muna|muna barat|buton|buton selatan|buton tengah|buton utara|bombana|wakatobi"],
+  ["Maluku", "ambon|tual|maluku tengah|maluku tenggara|maluku barat daya|seram bagian barat|seram bagian timur|buru|buru selatan|kepulauan aru|kepulauan tanimbar"],
+  ["Maluku Utara", "ternate|tidore kepulauan|tidore|sofifi|halmahera barat|halmahera tengah|halmahera selatan|halmahera utara|halmahera timur|kepulauan sula|pulau morotai|pulau taliabu"],
+  ["Papua", "jayapura|biak numfor|kepulauan yapen|sarmi|keerom|waropen|supiori|mamberamo raya"],
+  ["Papua Barat", "manokwari|fakfak|kaimana|teluk bintuni|teluk wondama|manokwari selatan|pegunungan arfak"],
+  ["Papua Selatan", "merauke|boven digoel|mappi|asmat"],
+  ["Papua Tengah", "nabire|mimika|paniai|puncak jaya|dogiyai|deiyai|intan jaya|puncak"],
+  ["Papua Pegunungan", "wamena|jayawijaya|lanny jaya|tolikara|yahukimo|pegunungan bintang|nduga|yalimo"],
+  ["Papua Barat Daya", "sorong|raja ampat|tambrauw|maybrat|sorong selatan"]
+].forEach(([prov, names]) => {
+  names.split("|").forEach((n) => { KABKOTA_PROVINSI[n] = prov; });
+});
 function normalizeProvince(raw) {
   let t = String(raw || "").trim().replace(/\s+/g, " ");
   if (!t) return "";
   t = t.replace(/^provinsi\s+/i, "").replace(/^prov\.?\s+/i, "");
-  const key = t.toLowerCase();
+  const key = t.toLowerCase().replace(/[.,;]/g, " ").replace(/-/g, " ")
+    .replace(/\s+/g, " ").trim();
   if (PROVINSI_ALIAS[key]) return PROVINSI_ALIAS[key];
   const found = PROVINSI.find((p) => p.toLowerCase() === key);
   if (found) return found;
-  return t.toLowerCase().replace(/(^|[\s-])([a-z])/g, (m, a, b) => a + b.toUpperCase())
-    .replace(/^Di /, "DI ").replace(/^Dki /, "DKI ");
+  /* "Kab. Gresik" / "Kota Surabaya" / "Kabupaten Sidoarjo" */
+  if (key === "kota banjar") return "Jawa Barat";
+  if (key === "kabupaten banjar" || key === "kab banjar") return "Kalimantan Selatan";
+  const bare = key.replace(/^(kabupaten|kab|kotamadya|kota)\s+/, "");
+  if (KABKOTA_PROVINSI[bare]) return KABKOTA_PROVINSI[bare];
+  if (KABKOTA_PROVINSI[key]) return KABKOTA_PROVINSI[key];
+  /* "Gresik, Jawa Timur" / "Jawa Timur - Gresik": ada nama provinsinya */
+  const named = PROVINSI.find((p) => key.includes(p.toLowerCase()));
+  if (named) return named;
+  const alias = Object.keys(PROVINSI_ALIAS)
+    .find((a) => new RegExp("(^| )" + a + "( |$)").test(key));
+  if (alias) return PROVINSI_ALIAS[alias];
+  return "Lainnya";
 }
 function groupMembersByCity(members) {
   const groups = {};
@@ -2200,7 +2258,7 @@ function pageDashboard() {
     const max = cities.length ? groups[cities[0]].length : 1;
     body = '<div class="dash-stats">' +
       '<div class="dash-stat"><b>' + d.members.length + '</b>Total Anggota</div>' +
-      '<div class="dash-stat"><b>' + cities.length + '</b>Provinsi Terwakili</div></div>';
+      '<div class="dash-stat"><b>' + cities.filter((c) => PROVINSI.includes(c)).length + '</b>Provinsi Terwakili</div></div>';
     if (isAdmin()) body += '<div style="display:flex;justify-content:flex-end;margin:.2rem 0 1rem"><button class="btn btn-amber btn-sm" id="btn-export-members-dash" type="button">Ekspor Excel Anggota</button></div>';
     if (!d.members.length) body += emptyBox("Belum ada anggota", "Anggota yang sudah disetujui pengurus akan tampil di sini.");
     else {
