@@ -1886,7 +1886,7 @@ function drawCardBase(ctx, W, H) {
   roundRectPath(ctx, 14, 14, W - 28, H - 28, 42); ctx.stroke();
 }
 
-/* Barcode Code128 isi NTA anggota; nomor NTA tampil di bawah barcode. */
+/* Barcode Code128 isi NTA anggota; barcode saja, tanpa angka di bawahnya. */
 function code128Codes(text) {
   const s = String(text || "");
   let codes;
@@ -1919,11 +1919,7 @@ function drawCardBarcode(ctx, text) {
   const unit = 368 / modules;
   let x = 68 + 10 * unit;
   ctx.fillStyle = "#111111";
-  widths.forEach((w, i) => { if (i % 2 === 0) ctx.fillRect(x, 478, w * unit, 32); x += w * unit; });
-  ctx.textAlign = "center";
-  const fit = fitCardText(ctx, text, 380, 1, 24, 10, "800", "'Plus Jakarta Sans', sans-serif");
-  fit.lines.forEach((l) => ctx.fillText(l, 252, 538));
-  ctx.textAlign = "left";
+  widths.forEach((w, i) => { if (i % 2 === 0) ctx.fillRect(x, 482, w * unit, 56); x += w * unit; });
 }
 async function drawMemberCard(canvas, profile, side) {
   const W = 1012, H = 638;
