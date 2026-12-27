@@ -1953,7 +1953,7 @@ async function drawMemberCard(canvas, profile, side) {
   if (photoImg) {
     const scale = Math.max(pw / photoImg.width, ph / photoImg.height);
     const w = photoImg.width * scale, h = photoImg.height * scale;
-    ctx.drawImage(photoImg, px + (pw - w) / 2, py + (ph - h) / 2, w, h);
+    ctx.drawImage(photoImg, px + (pw - w) / 2, py, w, h);
   } else {
     ctx.fillStyle = "#e0f2fe"; ctx.fillRect(px, py, pw, ph);
     ctx.fillStyle = DARK; ctx.textAlign = "center"; ctx.font = "800 104px Sora, sans-serif";
@@ -1967,7 +1967,7 @@ async function drawMemberCard(canvas, profile, side) {
   ctx.font = "800 46px 'Plus Jakarta Sans', sans-serif";
   ctx.fillText("KARTU TANDA ANGGOTA", 664, 254);
   ctx.fillStyle = "#111111";
-  const nameFit = fitCardText(ctx, String(profile.name || "-").toUpperCase(), 560, 2, 40, 28, "800", "'Plus Jakarta Sans', sans-serif");
+  const nameFit = fitCardText(ctx, String(profile.name || "-").toUpperCase(), 600, 1, 40, 16, "800", "'Plus Jakarta Sans', sans-serif");
   let y = 316;
   nameFit.lines.forEach((l) => { ctx.fillText(l, 664, y); y += nameFit.lineHeight; });
   ctx.textAlign = "left"; y += 14;
