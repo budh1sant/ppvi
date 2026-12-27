@@ -1945,8 +1945,8 @@ async function drawMemberCard(canvas, profile, side) {
     ctx.fillStyle = "#ffffff"; ctx.font = "700 32px 'Plus Jakarta Sans', sans-serif";
     ctx.fillText("Signature:", 100, 250);
     ctx.fillRect(292, 198, 460, 72);
-    if (stampImg) { ctx.globalAlpha = .95; ctx.drawImage(stampImg, 600, 432, 112, 112); ctx.globalAlpha = 1; }
-    if (sigImg) ctx.drawImage(sigImg, 692, 458, 232, 58);
+    if (stampImg) { ctx.globalAlpha = .95; ctx.drawImage(stampImg, 576, 432, 112, 112); ctx.globalAlpha = 1; }
+    if (sigImg) ctx.drawImage(sigImg, 668, 458, 232, 58);
     const qrText = (profile && profile.nta) ? "https://" + SITE_DOMAIN + "/?verifikasi=" + encodeURIComponent(no) : "https://" + SITE_DOMAIN + "/";
     const qx = 170, qy = 304, qs = 198;
     ctx.fillStyle = "#ffffff"; ctx.fillRect(qx - 14, qy - 14, qs + 28, qs + 28);
@@ -1963,14 +1963,14 @@ async function drawMemberCard(canvas, profile, side) {
     ctx.fillText("Gedung Sekolah Pascasarjana Universitas Negeri Yogyakarta (SPs UNY) Lt. 2,", 30, 568);
     ctx.fillText("Kampus Karangmalang, Jl. Colombo No. 1 Yogyakarta 55281", 30, 586);
     ctx.fillStyle = "#ffffff"; ctx.font = "600 23px 'Plus Jakarta Sans', sans-serif";
-    ctx.fillText("Dikeluarkan di : Jogjakarta", 694, 386);
-    ctx.fillText("Pada tanggal   : " + issuedText, 694, 418);
-    ctx.fillText("Ketua Umum", 694, 450);
+    ctx.fillText("Dikeluarkan di : Jogjakarta", 670, 386);
+    ctx.fillText("Pada tanggal   : " + issuedText, 670, 418);
+    ctx.fillText("Ketua Umum", 670, 450);
     const signer = "Dr. EDY SISWANTO, S.Pd., M.Pd.";
     const signerFit = fitCardText(ctx, signer, 300, 1, 23, 17, "800", "'Plus Jakarta Sans', sans-serif");
-    signerFit.lines.forEach((l) => ctx.fillText(l, 694, 548));
+    signerFit.lines.forEach((l) => ctx.fillText(l, 670, 548));
     ctx.font = "600 22px 'Plus Jakarta Sans', sans-serif";
-    ctx.fillText("NTA  " + "332421030000001", 694, 580);
+    ctx.fillText("NTA  " + "332421030000001", 670, 580);
     ctx.fillStyle = "#fde047"; ctx.font = "600 13px 'Plus Jakarta Sans', sans-serif"; ctx.textAlign = "right";
     ctx.fillText("SK KEMENKUM NO. : AHU-0001868.AH.01.07.TAHUN 2021", W - 24, 622);
     ctx.textAlign = "left";
