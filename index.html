@@ -1971,7 +1971,7 @@ async function drawMemberCard(canvas, profile, side) {
         if (qr.isDark(r, c)) ctx.fillRect(qx + c * cell, qy + r * cell, Math.ceil(cell), Math.ceil(cell));
     }
     if (logoImg) { ctx.fillStyle="#ffffff"; ctx.beginPath(); ctx.arc(qx+qs/2,qy+qs/2,30,0,7); ctx.fill(); ctx.drawImage(logoImg,qx+qs/2-26,qy+qs/2-26,52,52); }
-    drawCardBarcode(ctx, (profile && profile.nta) ? no : "");
+    drawCardBarcode(ctx, no !== "BELUM TERBIT" ? no : "332421030000001"); /* fallback NTA Ketua Umum yang tampil di kartu belakang */
     ctx.fillStyle = "#fde047"; ctx.font = "600 15px 'Plus Jakarta Sans', sans-serif";
     ctx.fillText("Jika menemukan kartu ini, mohon bisa dikembalikan ke", 52, 570);
     ctx.fillText("kantor Sekretariat Pusat: Gedung Sekolah Pascasarjana", 52, 588);
@@ -1992,7 +1992,7 @@ async function drawMemberCard(canvas, profile, side) {
     return canvas;
   }
   /* Depan seperti contoh: ornamen kotak + logo kanan-kiri header, judul di tengah, panel biru + foto kiri. */
-  squares([[16, 16, 56], [122, 96, 38], [940, 16, 56], [852, 96, 38], [176, 108, 26], [810, 108, 26]], SKY);
+  squares([[176, 108, 26], [810, 108, 26]], SKY);
   drawCardLogo(ctx, 36, 20, 112, logoImg);
   drawCardLogo(ctx, W - 148, 20, 112, logoImg);
   ctx.textAlign = "center"; ctx.fillStyle = BLUE;
