@@ -1944,13 +1944,15 @@ async function drawMemberCard(canvas, profile, side) {
   const issued = profile.created_at ? new Date(profile.created_at) : new Date();
   const issuedText = String(issued.getDate()).padStart(2, "0") + "/" + String(issued.getMonth() + 1).padStart(2, "0") + "/" + issued.getFullYear();
   if (side === "back") {
-    squares([[36, 34, 54], [118, 92, 40], [846, 34, 58], [934, 104, 42]], SKY);
-    drawCardLogo(ctx, 318, 26, 96, logoImg);
-    ctx.fillStyle = BLUE; ctx.textAlign = "left";
+    /* Logo di kanan-kiri header biar tidak kosong. */
+    drawCardLogo(ctx, 36, 27, 96, logoImg);
+    drawCardLogo(ctx, W - 132, 27, 96, logoImg);
+    ctx.fillStyle = BLUE; ctx.textAlign = "center";
     ctx.font = "800 30px 'Plus Jakarta Sans', sans-serif";
-    ctx.fillText("PERKUMPULAN PENDIDIK", 430, 66);
+    ctx.fillText("PERKUMPULAN PENDIDIK", W / 2, 66);
     ctx.font = "800 42px 'Plus Jakarta Sans', sans-serif";
-    ctx.fillText("VOKASI INDONESIA", 430, 112);
+    ctx.fillText("VOKASI INDONESIA", W / 2, 112);
+    ctx.textAlign = "left";
     ctx.fillStyle = BLUE; ctx.fillRect(0, 150, W, H - 150);
     squares([[40, 196, 58], [866, 190, 66], [934, 286, 44], [16, 496, 28]], "rgba(125,211,252,.75)");
     ctx.fillStyle = "#ffffff"; ctx.font = "700 34px 'Plus Jakarta Sans', sans-serif";
@@ -1989,12 +1991,20 @@ async function drawMemberCard(canvas, profile, side) {
     ctx.fillStyle = "#facc15"; ctx.font = "600 20px 'Plus Jakarta Sans', sans-serif";
     return canvas;
   }
-  /* Depan seperti contoh: panel biru kiri, foto, logo kanan atas. */
-  ctx.fillStyle = BLUE; ctx.fillRect(0, 178, 356, H - 178);
-  squares([[34, 470, 58], [126, 410, 44], [238, 486, 70], [52, 356, 38], [268, 392, 42]], "rgba(125,211,252,.8)");
-  drawCardLogo(ctx, W - 168, 24, 128, logoImg);
+  /* Depan seperti contoh: ornamen kotak + logo kanan-kiri header, judul di tengah, panel biru + foto kiri. */
+  squares([[16, 16, 56], [122, 96, 38], [940, 16, 56], [852, 96, 38], [176, 108, 26], [810, 108, 26]], SKY);
+  drawCardLogo(ctx, 36, 20, 112, logoImg);
+  drawCardLogo(ctx, W - 148, 20, 112, logoImg);
+  ctx.textAlign = "center"; ctx.fillStyle = BLUE;
+  ctx.font = "800 27px 'Plus Jakarta Sans', sans-serif";
+  ctx.fillText("PERKUMPULAN PENDIDIK VOKASI INDONESIA", W / 2, 62);
+  ctx.font = "800 44px 'Plus Jakarta Sans', sans-serif";
+  ctx.fillText("KARTU TANDA ANGGOTA", W / 2, 118);
+  ctx.textAlign = "left";
+  ctx.fillStyle = BLUE; ctx.fillRect(0, 150, 356, H - 150);
+  squares([[34, 500, 52], [150, 486, 40], [252, 516, 58]], "rgba(125,211,252,.8)");
   const photoImg = await loadCardImage(profile.photo_url);
-  const px = 52, py = 62, pw = 252, ph = 316;
+  const px = 52, py = 172, pw = 252, ph = 300;
   ctx.save(); ctx.beginPath(); ctx.rect(px, py, pw, ph); ctx.clip();
   if (photoImg) {
     const scale = Math.max(pw / photoImg.width, ph / photoImg.height);
@@ -2007,28 +2017,24 @@ async function drawMemberCard(canvas, profile, side) {
     ctx.fillText(initials, px + pw / 2, py + ph / 2 + 38); ctx.textAlign = "left";
   }
   ctx.restore();
-  ctx.textAlign = "center"; ctx.fillStyle = BLUE;
-  ctx.font = "800 26px 'Plus Jakarta Sans', sans-serif";
-  ctx.fillText("PERKUMPULAN PENDIDIK VOKASI INDONESIA", 664, 196);
-  ctx.font = "800 46px 'Plus Jakarta Sans', sans-serif";
-  ctx.fillText("KARTU TANDA ANGGOTA", 664, 254);
+  ctx.textAlign = "center";
   ctx.fillStyle = "#111111";
   const nameFit = fitCardText(ctx, String(profile.name || "-").toUpperCase(), 600, 1, 40, 16, "800", "'Plus Jakarta Sans', sans-serif");
-  let y = 316;
+  let y = 216;
   nameFit.lines.forEach((l) => { ctx.fillText(l, 664, y); y += nameFit.lineHeight; });
-  ctx.textAlign = "left"; y += 14;
+  ctx.textAlign = "left"; y += 34;
   const label = (t, yy) => { ctx.fillStyle = "#111111"; ctx.font = "800 27px 'Plus Jakarta Sans', sans-serif"; ctx.fillText(t, 392, yy); };
   label("NTA :", y);
   ctx.fillStyle = "#e5e7eb"; ctx.fillRect(500, y - 38, 390, 52);
   ctx.fillStyle = "#111111"; ctx.font = "600 30px 'Plus Jakarta Sans', sans-serif";
-  ctx.fillText(no, 520, y); y += 52;
+  ctx.fillText(no, 520, y); y += 72;
   label("Satpen :", y);
   const satpen = [profile.school, profile.city].filter(Boolean).join(" - ") || "-";
   const satFit = fitCardText(ctx, satpen.toUpperCase(), 430, 2, 24, 19, "600", "'Plus Jakarta Sans', sans-serif");
   satFit.lines.forEach((l) => { ctx.fillText(l, 520, y); y += satFit.lineHeight; });
-  y += 12;
+  y += 34;
   label("Issued :", y);
-  ctx.font = "600 25px 'Plus Jakarta Sans', sans-serif"; ctx.fillText(issuedText, 520, y); y += 44;
+  ctx.font = "600 25px 'Plus Jakarta Sans', sans-serif"; ctx.fillText(issuedText, 520, y); y += 64;
   label("Expired:", y);
   const expFit = fitCardText(ctx, "secara sah dan berlaku selama menjadi keanggotaan", 430, 2, 22, 18, "600", "'Plus Jakarta Sans', sans-serif");
   expFit.lines.forEach((l) => { ctx.fillText(l, 520, y); y += expFit.lineHeight; });
