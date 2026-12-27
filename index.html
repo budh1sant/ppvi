@@ -11,7 +11,6 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" integrity="sha384-mZT2gIty7ZDdOGkxfP6joZcYdMW1Jvj9dRlfpTmaJAKKXTqzygtB22k7FLe+KZC1" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
 <style>
 :root{
@@ -1906,11 +1905,11 @@ function code128Codes(text) {
 }
 function drawCardBarcode(ctx, text) {
   const patterns = "212222 222122 222221 121223 121322 131222 122213 122312 132212 221213 221312 231212 112232 122132 122231 113222 123122 123221 223211 221132 221231 213212 223112 312131 311222 321122 321221 312212 322112 322211 212123 212321 232121 111323 131123 131321 112313 132113 132311 211313 231113 231311 112133 112331 132131 113123 113321 133121 313121 211331 231131 213113 213311 213131 311123 311321 331121 312113 312311 332111 314111 221411 431111 111224 111422 121124 121421 141122 141221 112214 112412 122114 122411 142112 142211 241211 221114 413111 241112 134111 111242 121142 121241 114212 124112 124211 411212 421112 421211 212141 214121 412121 111143 111341 131141 114113 114311 411113 411311 113141 114131 311141 411131 211412 211214 211232 2331112".split(" ");
-  ctx.fillStyle = "#ffffff"; ctx.fillRect(52, 472, 400, 76);
+  ctx.fillStyle = "#ffffff"; ctx.fillRect(52, 282, 400, 96);
   if (!text) {
     ctx.fillStyle = "#111111"; ctx.textAlign = "center";
     ctx.font = "800 24px 'Plus Jakarta Sans', sans-serif";
-    ctx.fillText("BELUM TERBIT", 252, 520); ctx.textAlign = "left";
+    ctx.fillText("BELUM TERBIT", 252, 340); ctx.textAlign = "left";
     return;
   }
   const widths = [];
@@ -1919,7 +1918,7 @@ function drawCardBarcode(ctx, text) {
   const unit = 368 / modules;
   let x = 68 + 10 * unit;
   ctx.fillStyle = "#111111";
-  widths.forEach((w, i) => { if (i % 2 === 0) ctx.fillRect(x, 482, w * unit, 56); x += w * unit; });
+  widths.forEach((w, i) => { if (i % 2 === 0) ctx.fillRect(x, 292, w * unit, 76); x += w * unit; });
 }
 async function drawMemberCard(canvas, profile, side) {
   const W = 1012, H = 638;
@@ -1950,29 +1949,16 @@ async function drawMemberCard(canvas, profile, side) {
     ctx.fillText("VOKASI INDONESIA", W / 2, 112);
     ctx.textAlign = "left";
     ctx.fillStyle = BLUE; ctx.fillRect(0, 150, W, H - 150);
-    squares([[40, 196, 58], [866, 190, 66], [934, 286, 44], [16, 496, 28]], "rgba(125,211,252,.75)");
+    squares([[40, 196, 58], [866, 190, 66], [934, 286, 44]], "rgba(125,211,252,.75)");
     ctx.fillStyle = "#ffffff"; ctx.font = "700 34px 'Plus Jakarta Sans', sans-serif";
     ctx.fillText("Signature:", 52, 238);
     ctx.fillStyle = "#ffffff"; ctx.fillRect(286, 190, 520, 72);
     
     if(sigImg) ctx.drawImage(sigImg,690,445,220,55); if (stampImg) { ctx.globalAlpha=.95; ctx.drawImage(stampImg, 650, 420, 90, 90); ctx.globalAlpha=1; }
-    const qrText = (profile && profile.nta) ? "https://" + SITE_DOMAIN + "/?verifikasi=" + encodeURIComponent(no) : "https://" + SITE_DOMAIN + "/";
-    const qx = 164, qy = 282, qs = 168;
-    ctx.fillStyle = "#ffffff"; ctx.fillRect(qx - 14, qy - 14, qs + 28, qs + 28);
-    if (window.qrcode) {
-      const qr = qrcode(0, "H"); qr.addData(qrText); qr.make();
-      const count = qr.getModuleCount(), cell = qs / count;
-      ctx.fillStyle = "#111111";
-      for (let r = 0; r < count; r++) for (let c = 0; c < count; c++)
-        if (qr.isDark(r, c)) ctx.fillRect(qx + c * cell, qy + r * cell, Math.ceil(cell), Math.ceil(cell));
-    }
-    if (logoImg) { ctx.fillStyle="#ffffff"; ctx.beginPath(); ctx.arc(qx+qs/2,qy+qs/2,30,0,7); ctx.fill(); ctx.drawImage(logoImg,qx+qs/2-26,qy+qs/2-26,52,52); }
+    /* Kartu belakang hanya 1 barcode (tanpa QR), tulisan sekretariat diperbesar. */
     drawCardBarcode(ctx, no !== "BELUM TERBIT" ? no : "332421030000001"); /* fallback NTA Ketua Umum yang tampil di kartu belakang */
-    ctx.fillStyle = "#fde047"; ctx.font = "600 15px 'Plus Jakarta Sans', sans-serif";
-    ctx.fillText("Jika menemukan kartu ini, mohon bisa dikembalikan ke", 52, 570);
-    ctx.fillText("kantor Sekretariat Pusat: Gedung Sekolah Pascasarjana", 52, 588);
-    ctx.fillText("Universitas Negeri Yogyakarta (SPs UNY) Lt. 2, Kampus", 52, 606);
-    ctx.fillText("Karangmalang, Jl. Colombo No. 1 Yogyakarta 55281", 52, 624);
+    ctx.fillStyle = "#fde047"; ctx.font = "700 22px 'Plus Jakarta Sans', sans-serif";
+    ["Jika menemukan kartu ini,", "mohon bisa dikembalikan ke", "kantor Sekretariat Pusat:", "Gedung Sekolah Pascasarjana", "Universitas Negeri Yogyakarta", "(SPs UNY) Lt. 2, Kampus", "Karangmalang, Jl. Colombo", "No. 1 Yogyakarta 55281"].forEach((l, i) => ctx.fillText(l, 52, 414 + i * 29));
     ctx.fillStyle = "#ffffff"; ctx.font = "600 24px 'Plus Jakarta Sans', sans-serif";
     ctx.fillText("Dikeluarkan di : Jogjakarta", 560, 356);
     ctx.fillText("Pada tanggal   : " + issuedText, 560, 390);
@@ -3559,7 +3545,7 @@ function chatAnswer(raw) {
 
   /* kartu anggota & verifikasi QR */
   if (has("kartu", "kta", "qr", "verifikasi"))
-    return { text: "Kartu Anggota PPVI tersedia untuk anggota yang sudah disetujui pengurus.\n\nCaranya: masuk ke Portal Anggota, buka bagian Kartu Anggota Saya, lalu unduh PNG depan/belakang atau cetak ukuran kartu. Foto di kartu memakai foto profil Anda, jadi unggah foto dulu di Profil Saya.\n\nQR di kartu berisi link verifikasi: bila dipindai, halaman web menampilkan nama, sekolah, dan status anggota aktif.", actions: [{ label: "Buka Portal Anggota", page: "portal" }] };
+    return { text: "Kartu Anggota PPVI tersedia untuk anggota yang sudah disetujui pengurus.\n\nCaranya: masuk ke Portal Anggota, buka bagian Kartu Anggota Saya, lalu unduh PNG depan/belakang atau cetak ukuran kartu. Foto di kartu memakai foto profil Anda, jadi unggah foto dulu di Profil Saya.\n\nBarcode di belakang kartu berisi nomor anggota (NTA).", actions: [{ label: "Buka Portal Anggota", page: "portal" }] };
 
   /* sertifikat */
   if (has("sertifikat"))
