@@ -1584,6 +1584,21 @@ function pageBeranda() {
     sliderHTML() +
 
     '<section class="block"><div class="wrap">' +
+      secHead("Ketua Umum", "Vokasi Menulis", '<a class="btn btn-soft btn-sm" href="https://www.edysiswanto.com" target="_blank" rel="noopener">' + icon("globe", 15) + "www.edysiswanto.com</a>") +
+      '<div class="card" style="display:flex;gap:1rem;align-items:flex-start;flex-wrap:wrap">' +
+        '<div class="prog-icon">' + icon("book", 26) + "</div>" +
+        '<div style="flex:1 1 18rem;min-width:0">' +
+          "<h3>Tulisan Ketua Umum PPVI</h3>" +
+          '<p class="muted" style="margin:.4rem 0 1rem">Baca tulisan Dr. Edy Siswanto, S.Pd., M.Pd., Ketua Umum PPVI, di <a href="https://www.edysiswanto.com" target="_blank" rel="noopener">www.edysiswanto.com</a>, dan ikuti kegiatan PPVI di halaman Kegiatan &amp; Berita.</p>' +
+          '<div style="display:flex;gap:.6rem;flex-wrap:wrap">' +
+            '<a class="btn btn-amber" href="https://www.edysiswanto.com" target="_blank" rel="noopener">' + icon("book", 17) + "Buka Vokasi Menulis</a>" +
+            '<button class="btn btn-soft" data-go="kegiatan">' + icon("calendar", 17) + "Lihat Kegiatan</button>" +
+          "</div>" +
+        "</div>" +
+      "</div>" +
+    "</div></section>" +
+
+    '<section class="block"><div class="wrap">' +
       secHead("Program", "Program Unggulan", '<button class="btn btn-soft btn-sm" data-go="program">Semua program</button>') +
       '<div class="cards c4">' + state.programs.slice(0, 4).map(programCard).join("") + "</div>" +
     "</div></section>" +
