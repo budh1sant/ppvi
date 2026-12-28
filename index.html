@@ -1334,7 +1334,7 @@ const NAV = [
 const ui = {
   eventFilter: "semua", eventSearch: "",
   materialCategory: "semua", materialSearch: "",
-  adminTab: "ringkasan", adminEventFilter: "semua",
+  adminTab: "ringkasan", adminEventFilter: "semua", adminTransferMonth: "",
   portalTab: "masuk", playingVideo: null,
   slideIndex: 0, slidePaused: false, slideHover: false
 };
@@ -2540,7 +2540,7 @@ const ADMIN_TABS = [
   ["ringkasan", "Ringkasan"], ["pengaturan", "Profil & Kontak"],
   ["programs", "Program"], ["events", "Kegiatan & Berita"],
   ["slides", "Slider Beranda"], ["materials", "Perangkat Ajar"], ["gallery", "Galeri"], ["videos", "Video"],
-  ["anggota", "Anggota"], ["pendaftaran", "Pendaftaran & Sertifikat"], ["pesan", "Pesan Masuk"]
+  ["anggota", "Anggota"], ["rekap-transfer", "Rekap Bukti Transfer"], ["pendaftaran", "Pendaftaran & Sertifikat"], ["pesan", "Pesan Masuk"]
 ];
 
 function pagePengelola() {
@@ -2581,6 +2581,7 @@ function pagePengelola() {
   else if (tab === "pengaturan") body = adminPengaturan();
   else if (ENTITIES[tab]) body = adminEntityList(tab);
   else if (tab === "anggota") body = adminAnggota();
+  else if (tab === "rekap-transfer") body = adminRekapTransfer();
   else if (tab === "pendaftaran") body = adminPendaftaran();
   else if (tab === "pesan") body = adminPesan();
   return pageHero("Pengelola", "Panel Pengelola", isDemo() ? "Mode pratinjau — perubahan tidak tersimpan permanen." : "Perubahan langsung tampil di website untuk semua pengunjung.") +
@@ -2788,6 +2789,7 @@ function adminAnggota() {
     '<div style="display:flex;gap:.6rem;flex-wrap:wrap"><button class="btn btn-soft btn-sm" id="btn-import-template" type="button">Unduh Template Excel</button>' +
     '<button class="btn btn-pine btn-sm" id="btn-import-members" type="button">Import Anggota</button>' +
     '<button class="btn btn-amber btn-sm" id="btn-export-members" type="button"' + (list.length ? "" : " disabled") + '>Ekspor Excel (' + list.length + ')</button>' +
+    '<button class="btn btn-soft btn-sm" data-admintab="rekap-transfer" type="button">Rekap Bukti Transfer</button>' +
     '<input type="file" id="import-members-file" accept=".xls,.xlsx,.csv" hidden></div>' +
     '<p class="muted" style="font-size:.85rem;margin-top:.7rem">Kolom: Nama, Email, Sekolah, Provinsi, Nomor WhatsApp, NIP. Format .xls, .xlsx, atau .csv.</p></div>';
   if (!list.length) return importBox + emptyBox("Belum ada anggota", "Anggota yang daftar lewat Portal akan tampil di sini untuk diverifikasi.");
@@ -3019,6 +3021,158 @@ async function runImportMembers() {
     '<div style="margin-top:1.1rem"><button class="btn btn-pine" data-close-modal>Selesai</button></div>', true);
   toast("Import selesai: " + ok + " berhasil.");
 }
+
+
+/* ================= Rekap Bukti Transfer per Bulan =================
+   Bukti bayar registrasi KTA Rp100.000 per anggota, tersimpan di
+   payment_proof_url profil. Tanggal bukti dibaca dari nama berkas
+   bukti-bayar-<timestamp>.jpg saat diunggah; bila tidak terbaca
+   (bukti lama), dipakai tanggal daftar dan ditandai perkiraan. */
+const TRANSFER_AMOUNT = 100000;
+function jakartaMonthKey(v) {
+  const d = v instanceof Date ? v : new Date(v);
+  if (isNaN(d)) return "";
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit" }).formatToParts(d);
+  const get = (t) => (parts.find((x) => x.type === t) || {}).value || "";
+  return get("year") + "-" + get("month");
+}
+function transferMonthLabel(key) {
+  const m = /^(\d{4})-(\d{2})$/.exec(String(key || ""));
+  if (!m) return String(key || "");
+  return new Date(Number(m[1]), Number(m[2]) - 1, 1)
+    .toLocaleDateString("id-ID", { month: "long", year: "numeric" });
+}
+function paymentProofDate(p) {
+  const url = String((p && p.payment_proof_url) || "");
+  const hit = /bukti-bayar-(\d{12,})/.exec(url);
+  if (hit) {
+    const d = new Date(Number(hit[1]));
+    if (!isNaN(d) && d.getFullYear() >= 2020 && d.getFullYear() <= 2100)
+      return { date: d, estimated: false };
+  }
+  const uploaded = p && (p.payment_uploaded_at || p.payment_proof_uploaded_at);
+  if (uploaded && !isNaN(new Date(uploaded)))
+    return { date: new Date(uploaded), estimated: false };
+  return { date: p && p.created_at ? new Date(p.created_at) : null, estimated: true };
+}
+function transferEntries() {
+  return (state.admin.profiles || [])
+    .filter((p) => p.payment_proof_url)
+    .map((p) => {
+      const info = paymentProofDate(p);
+      return { profile: p, date: info.date, estimated: info.estimated,
+               month: info.date ? jakartaMonthKey(info.date) : "" };
+    })
+    .filter((x) => x.month)
+    .sort((a, b) => (a.date - b.date) ||
+      String(a.profile.name || a.profile.email || "").localeCompare(String(b.profile.name || b.profile.email || ""), "id", { sensitivity: "base" }));
+}
+function selectedTransferMonth(entries) {
+  if (/^\d{4}-\d{2}$/.test(ui.adminTransferMonth || "")) return ui.adminTransferMonth;
+  const now = jakartaMonthKey(new Date());
+  if (entries.some((x) => x.month === now)) return now;
+  return entries.length ? entries[entries.length - 1].month : now;
+}
+function fmtRupiah(n) {
+  return "Rp" + Number(n || 0).toLocaleString("id-ID");
+}
+function adminRekapTransfer() {
+  const entries = transferEntries();
+  const month = selectedTransferMonth(entries);
+  const rows = entries.filter((x) => x.month === month);
+  const total = rows.length * TRANSFER_AMOUNT;
+  const months = [];
+  entries.forEach((x) => { if (!months.includes(x.month)) months.push(x.month); });
+  months.sort().reverse();
+  const monthChips = months.length
+    ? '<div style="display:flex;gap:.5rem;flex-wrap:wrap;margin:.2rem 0 1rem">' + months.map((m) => {
+        const count = entries.filter((x) => x.month === m).length;
+        return '<button class="btn ' + (m === month ? "btn-pine" : "btn-soft") + ' btn-sm" data-transfer-month="' + m + '" type="button">' +
+          esc(transferMonthLabel(m)) + " (" + count + ")</button>";
+      }).join("") + "</div>"
+    : "";
+  const head = '<div class="card" style="margin-bottom:1rem"><h3>Rekap Bukti Transfer</h3>' +
+    '<p class="muted" style="margin:.45rem 0 1rem">Bukti bayar registrasi KTA yang diunggah anggota, dikelompokkan per bulan unggah. Nominal dihitung ' + fmtRupiah(TRANSFER_AMOUNT) + ' per bukti. Tanggal dibaca dari berkas bukti saat diunggah; bukti lama yang tanggalnya tidak terbaca memakai tanggal daftar dan ditandai <b>perkiraan</b>.</p>' +
+    '<div class="toolbar" style="margin:0"><label style="font-weight:700">Pilih bulan ' +
+    '<input class="input" type="month" id="transfer-month" value="' + esc(month) + '" style="max-width:14rem;display:inline-block;margin-left:.5rem" aria-label="Pilih bulan rekap bukti transfer"></label>' +
+    '<button class="btn btn-amber btn-sm" id="btn-export-transfer" type="button"' + (rows.length ? "" : " disabled") + '>Ekspor Excel (' + rows.length + ')</button></div>' +
+    monthChips +
+    '<div class="cards c4" style="margin-top:.4rem">' +
+    '<div class="card"><b class="display" style="font-size:1.6rem;color:var(--pine)">' + esc(transferMonthLabel(month)) + '</b><br><span class="muted" style="font-weight:700">Bulan rekap</span></div>' +
+    '<div class="card"><b class="display" style="font-size:1.9rem;color:var(--pine)">' + rows.length + '</b><br><span class="muted" style="font-weight:700">Bukti transfer</span></div>' +
+    '<div class="card"><b class="display" style="font-size:1.9rem;color:var(--pine)">' + fmtRupiah(total) + '</b><br><span class="muted" style="font-weight:700">Total nominal</span></div>' +
+    '<div class="card"><b class="display" style="font-size:1.9rem;color:var(--pine)">' + entries.length + '</b><br><span class="muted" style="font-weight:700">Total semua bulan</span></div>' +
+    "</div></div>";
+  if (!rows.length)
+    return head + emptyBox("Belum ada bukti transfer pada " + transferMonthLabel(month),
+      entries.length ? "Pilih bulan lain di atas, atau klik tombol bulan yang ada buktinya." : "Bukti bayar yang diunggah anggota di profilnya akan tampil di sini.");
+  return head + rows.map((x, i) => {
+    const p = x.profile;
+    return '<div class="row-item">' + avatarHTML(p, "avatar-md") + '<div class="main"><h3>' + (i + 1) + ". " + esc(p.name || "(tanpa nama)") + "</h3>" +
+      '<p class="muted">' + esc(p.email || "") + (p.school ? " · " + esc(p.school) : "") + (p.city ? ", " + esc(p.city) : "") + "</p>" +
+      '<p style="margin-top:.45rem">' + statusChip(p.status) +
+      (p.nta ? ' <span class="chip green">NTA ' + esc(p.nta) + "</span>" : ' <span class="chip red">NTA belum terbit</span>') +
+      ' <span class="chip green">' + fmtRupiah(TRANSFER_AMOUNT) + "</span>" +
+      ' <span class="muted" style="font-size:.82rem">bukti ' + fmtDate(x.date.toISOString()) + (x.estimated ? " (perkiraan dari tanggal daftar)" : "") + "</span></p></div>" +
+      '<div class="row-actions"><a class="btn btn-soft btn-sm" href="' + esc(p.payment_proof_url) + '" target="_blank" rel="noopener">Lihat Bukti</a></div></div>';
+  }).join("") +
+  '<div class="card" style="margin-top:1rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:.6rem"><b>Total ' + esc(transferMonthLabel(month)) + ": " + rows.length + ' bukti</b><b style="color:var(--pine)">' + fmtRupiah(total) + "</b></div>";
+}
+const TRANSFER_HEADERS = ["No", "Nama", "Email", "Sekolah", "Provinsi", "Nomor WhatsApp", "NTA", "Status", "Tanggal Bukti", "Keterangan Tanggal", "Nominal (Rp)", "Link Bukti Transfer"];
+function exportTransferExcel() {
+  const entries = transferEntries();
+  const month = selectedTransferMonth(entries);
+  const rows = entries.filter((x) => x.month === month);
+  if (!rows.length) { toast("Belum ada bukti transfer pada " + transferMonthLabel(month) + " untuk diekspor."); return; }
+  const data = rows.map((x, i) => {
+    const p = x.profile;
+    return [i + 1, String(p.name || ""), String(p.email || ""), String(p.school || ""),
+      String(p.city || ""), String(p.phone || ""), String(p.nta || ""),
+      exportStatusLabel(p.status), exportRegDate(x.date.toISOString()),
+      x.estimated ? "Perkiraan dari tanggal daftar" : "Tanggal unggah bukti",
+      TRANSFER_AMOUNT, String(p.payment_proof_url || "")];
+  });
+  const total = rows.length * TRANSFER_AMOUNT;
+  const aoa = [["Rekap Bukti Transfer PPVI — " + transferMonthLabel(month)], TRANSFER_HEADERS]
+    .concat(data)
+    .concat([["", "", "", "", "", "", "", "", "", "Total (" + rows.length + " bukti)", total, ""]]);
+  const base = "rekap-bukti-transfer-ppvi-" + month;
+  try {
+    if (!window.XLSX) throw new Error("Pustaka Excel gagal dimuat.");
+    const wb = XLSX.utils.book_new();
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    ws["!cols"] = [{ wch: 6 }, { wch: 32 }, { wch: 34 }, { wch: 30 }, { wch: 18 }, { wch: 18 }, { wch: 20 }, { wch: 18 }, { wch: 14 }, { wch: 28 }, { wch: 14 }, { wch: 50 }];
+    ws["!merges"] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: TRANSFER_HEADERS.length - 1 } }];
+    ws["!autofilter"] = { ref: XLSX.utils.encode_range({ s: { r: 1, c: 0 }, e: { r: aoa.length - 2, c: TRANSFER_HEADERS.length - 1 } }) };
+    data.forEach((row, r) => {
+      [5, 6].forEach((c) => {
+        const addr = XLSX.utils.encode_cell({ r: r + 2, c });
+        if (ws[addr]) { ws[addr].t = "s"; ws[addr].v = String(row[c] || ""); ws[addr].z = "@"; }
+      });
+      const nominal = ws[XLSX.utils.encode_cell({ r: r + 2, c: 10 })];
+      if (nominal) nominal.z = "#,##0";
+      const link = ws[XLSX.utils.encode_cell({ r: r + 2, c: 11 })];
+      if (link && row[11]) link.l = { Target: row[11] };
+    });
+    const totalCell = ws[XLSX.utils.encode_cell({ r: aoa.length - 1, c: 10 })];
+    if (totalCell) totalCell.z = "#,##0";
+    XLSX.utils.book_append_sheet(wb, ws, "Rekap " + month);
+    XLSX.writeFile(wb, base + ".xlsx");
+    toast(rows.length + " bukti transfer " + transferMonthLabel(month) + " diekspor ke Excel. Total " + fmtRupiah(total) + ".");
+  } catch (e) {
+    const csvCell = (v, forceText) => {
+      const text = String(v == null ? "" : v);
+      if (forceText && text) return '="' + text.replace(/"/g, '""') + '"';
+      return '"' + text.replace(/"/g, '""') + '"';
+    };
+    const csv = "\uFEFF" + aoa.map((row, r) =>
+      row.map((v, c) => csvCell(v, r > 1 && r < aoa.length - 1 && (c === 5 || c === 6))).join(";")
+    ).join("\r\n") + "\r\n";
+    downloadFile(base + ".csv", csv, "text/csv;charset=utf-8");
+    toast(rows.length + " bukti transfer diekspor ke CSV (Excel). Total " + fmtRupiah(total) + ".");
+  }
+}
+/* ================= Akhir Rekap Bukti Transfer ================= */
 
 function adminPendaftaran() {
   const evs = state.events.filter((e) => e.kind === "kegiatan");
@@ -3277,6 +3431,16 @@ document.addEventListener("click", async (e) => {
       })();
       return;
     }
+    if (t.dataset.transferMonth) { ui.adminTransferMonth = t.dataset.transferMonth; render(); return; }
+    if (t.id === "btn-export-transfer") {
+      (async () => {
+        try {
+          if (!state.admin.loaded) { toast("Memuat data anggota\u2026"); await loadAdminData(); render(); }
+          exportTransferExcel();
+        } catch (e) { toast("Gagal memuat data anggota: " + e.message); }
+      })();
+      return;
+    }
     if (t.id === "btn-import-members") { const f = $("#import-members-file"); if (f) f.click(); return; }
     if (t.id === "btn-import-confirm") { t.disabled = true; await runImportMembers(); return; }
     if (t.id === "btn-demo-member") {
@@ -3485,6 +3649,7 @@ document.addEventListener("change", async (e) => {
   const entityForm = e.target.closest ? e.target.closest("#form-entity") : null;
   if (entityForm && e.target.type !== "file") scheduleEntityDraftSave(entityForm);
   if (e.target.id === "reg-filter") { ui.adminEventFilter = e.target.value; render(); }
+  if (e.target.id === "transfer-month") { ui.adminTransferMonth = e.target.value; render(); }
   if (e.target.id === "profile-photo") {
     const file = e.target.files && e.target.files[0];
     const box = document.getElementById("profile-photo-preview");
