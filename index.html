@@ -2653,10 +2653,90 @@ function adminEntityList(table) {
     ).join("") : emptyBox("Belum ada " + cfg.label.toLowerCase(), "Klik tombol tambah untuk membuat yang pertama."));
 }
 
+/* ================= Draf Kegiatan & Berita =================
+   Tulisan pengelola disimpan otomatis di localStorage browser ini saat
+   mengetik, dipulihkan saat form dibuka lagi, dan dihapus setelah
+   berhasil diterbitkan (tersimpan ke Supabase). Berkas foto yang dipilih
+   lewat tombol unggah tidak bisa disimpan di localStorage; yang tersimpan
+   adalah isian teks termasuk URL foto sampul. */
+const EVENT_DRAFT_PREFIX = "ppvi-draf-events:";
+let eventDraftTimer = null;
+function entityDraftKey(table, id) {
+  return EVENT_DRAFT_PREFIX + table + ":" + (id || "baru");
+}
+function readEntityDraft(table, id) {
+  if (table !== "events") return null;
+  try {
+    const raw = localStorage.getItem(entityDraftKey(table, id));
+    if (!raw) return null;
+    const draft = JSON.parse(raw);
+    return draft && draft.values && typeof draft.values === "object" ? draft : null;
+  } catch (e) { return null; }
+}
+function removeEntityDraft(table, id) {
+  if (table !== "events") return;
+  clearTimeout(eventDraftTimer);
+  try { localStorage.removeItem(entityDraftKey(table, id)); } catch (e) {}
+}
+function collectEntityDraftValues(form) {
+  const cfg = ENTITIES[form.dataset.table];
+  const values = {};
+  for (const fd of cfg.fields) {
+    const el = form.elements[fd.name];
+    if (!el) continue;
+    values[fd.name] = fd.type === "checkbox" ? !!el.checked : el.value;
+  }
+  return values;
+}
+function entityDraftHasContent(values) {
+  return Object.keys(values).some((name) =>
+    name !== "kind" && name !== "registration_open" &&
+    typeof values[name] === "string" && values[name].trim() !== "");
+}
+function entityDraftTimeText(iso) {
+  const d = new Date(iso || Date.now());
+  if (isNaN(d.getTime())) return "";
+  return d.toLocaleString("id-ID", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }) + " WIB";
+}
+function setEntityDraftStatus(form, text) {
+  const el = form ? form.querySelector("#entity-draft-status") : null;
+  if (el) el.textContent = text;
+}
+function saveEntityDraft(form, manual) {
+  if (!form || form.dataset.table !== "events") return false;
+  const id = form.dataset.id || null;
+  const values = collectEntityDraftValues(form);
+  if (!entityDraftHasContent(values)) {
+    removeEntityDraft("events", id);
+    setEntityDraftStatus(form, "Draf kosong, belum ada yang disimpan. Mulai menulis, draf tersimpan otomatis di browser ini.");
+    if (manual) toast("Draf masih kosong, belum ada yang disimpan.");
+    return false;
+  }
+  const draft = { values: values, saved_at: new Date().toISOString() };
+  try {
+    localStorage.setItem(entityDraftKey("events", id), JSON.stringify(draft));
+  } catch (e) {
+    setEntityDraftStatus(form, "Draf gagal disimpan di browser ini (" + e.message + "). Jangan tutup halaman sebelum diterbitkan.");
+    if (manual) toast("Draf gagal disimpan: " + e.message);
+    return false;
+  }
+  setEntityDraftStatus(form, "Draf tersimpan otomatis " + entityDraftTimeText(draft.saved_at) + " di browser ini. Aman ditutup, tulisan kembali saat form ini dibuka lagi. Berkas foto unggahan tidak ikut tersimpan, pilih lagi fotonya bila perlu.");
+  if (manual) toast("Draf tersimpan. Tulisan aman, bisa dilanjutkan nanti.");
+  return true;
+}
+function scheduleEntityDraftSave(form) {
+  if (!form || form.dataset.table !== "events") return;
+  clearTimeout(eventDraftTimer);
+  eventDraftTimer = setTimeout(() => saveEntityDraft(form, false), 400);
+}
+
 function entityFormHTML(table, item) {
   const cfg = ENTITIES[table];
+  const draft = readEntityDraft(table, item ? item.id : null);
   const fields = cfg.fields.map((fd) => {
-    const val = item ? item[fd.name] : "";
+    const val = draft && Object.prototype.hasOwnProperty.call(draft.values, fd.name)
+      ? draft.values[fd.name]
+      : (item ? item[fd.name] : "");
     if (fd.type === "textarea")
       return '<label class="field"><span>' + fd.label + '</span><textarea class="input" name="' + fd.name + '" rows="' + (fd.rows || 4) + '">' + esc(val || "") + "</textarea></label>";
     if (fd.type === "select")
@@ -2672,9 +2752,20 @@ function entityFormHTML(table, item) {
         "<small>" + (isDemo() ? "Mode pratinjau: berkas hanya tampil di browser ini." : "Berkas tersimpan di Supabase Storage (bucket media).") + "</small></label>";
     return html;
   }).join("");
-  return '<form id="form-entity" data-table="' + table + '" data-id="' + (item ? esc(item.id) : "") + '">' + fields +
+  const draftNote = table === "events"
+    ? (draft
+        ? '<div class="note note-ok">Draf terakhir (' + esc(entityDraftTimeText(draft.saved_at)) + ') dipulihkan. Lanjutkan menulis, atau klik Hapus Draf untuk mulai dari awal.</div>'
+        : '<div class="note note-info">Tulisan tersimpan otomatis sebagai draf di browser ini saat Anda mengetik. Kalau halaman tertutup, buka lagi form ini dan tulisan Anda kembali.</div>') +
+      '<p class="muted" id="entity-draft-status" style="font-size:.85rem;font-weight:600;margin:.2rem 0 .8rem">' +
+      (draft ? "Draf dipulihkan dari " + esc(entityDraftTimeText(draft.saved_at)) + "." : "Draf belum tersimpan.") + "</p>"
+    : "";
+  return '<form id="form-entity" data-table="' + table + '" data-id="' + (item ? esc(item.id) : "") + '">' + draftNote + fields +
     '<div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.6rem">' +
-    '<button class="btn btn-pine" type="submit">Simpan</button>' +
+    '<button class="btn btn-pine" type="submit">' + (table === "events" ? "Terbitkan" : "Simpan") + "</button>" +
+    (table === "events"
+      ? '<button class="btn btn-amber" type="button" id="btn-save-entity-draft">Simpan Draf</button>' +
+        '<button class="btn btn-ghost" type="button" id="btn-clear-entity-draft">Hapus Draf</button>'
+      : "") +
     '<button class="btn btn-ghost" type="button" data-close-modal>Batal</button></div>' +
     '<div id="entity-result"></div></form>';
 }
@@ -3123,6 +3214,18 @@ document.addEventListener("click", async (e) => {
   const t = e.target.closest("[data-go],[data-event],[data-evfilter],[data-matcat],[data-portaltab],[data-admintab],[data-add],[data-edit],[data-del],[data-close-modal],[data-video],[data-cert],[data-unregister],[data-member-status],[data-member-role],[data-member-nta],[data-reg-status],[data-issue-cert],[data-revoke-cert],[data-del-reg],[data-msg-read],[data-msg-del],[data-cert-dl],[data-member-card],[data-card-dl],[data-card-print],[data-slide-prev],[data-slide-next],[data-slide-dot],[data-slide-pause],[data-dash-city],button,a");
   if (!t) return;
   try {
+    if (t.id === "btn-save-entity-draft") { saveEntityDraft(t.closest("#form-entity"), true); return; }
+    if (t.id === "btn-clear-entity-draft") {
+      const form = t.closest("#form-entity");
+      if (form) {
+        const id = form.dataset.id || null;
+        removeEntityDraft(form.dataset.table, id);
+        const item = id ? (state.events || []).find((x) => String(x.id) === String(id)) : null;
+        openModal((item ? "Ubah " : "Tambah ") + ENTITIES.events.singular, entityFormHTML("events", item || null), true);
+        toast("Draf dihapus, form kembali seperti semula.");
+      }
+      return;
+    }
     if (t.dataset.closeModal !== undefined && t.hasAttribute("data-close-modal")) { closeModal(); return; }
     if (t.id === "btn-menu" || t.id === "btn-menu-m") { openMenu(); return; }
     if (t.id === "btn-confirm-ok") {
@@ -3359,8 +3462,12 @@ document.addEventListener("keydown", (e) => {
 document.addEventListener("input", (e) => {
   if (e.target.id === "ev-search") { ui.eventSearch = e.target.value; renderKeepFocus("ev-search"); }
   if (e.target.id === "mat-search") { ui.materialSearch = e.target.value; renderKeepFocus("mat-search"); }
+  const entityForm = e.target.closest ? e.target.closest("#form-entity") : null;
+  if (entityForm) scheduleEntityDraftSave(entityForm);
 });
 document.addEventListener("change", async (e) => {
+  const entityForm = e.target.closest ? e.target.closest("#form-entity") : null;
+  if (entityForm && e.target.type !== "file") scheduleEntityDraftSave(entityForm);
   if (e.target.id === "reg-filter") { ui.adminEventFilter = e.target.value; render(); }
   if (e.target.id === "profile-photo") {
     const file = e.target.files && e.target.files[0];
@@ -3484,7 +3591,9 @@ document.addEventListener("submit", async (e) => {
           if (table === "materials" && !payload.file_name) payload.file_name = fi.files[0].name;
         }
       }
+      if (table === "events") saveEntityDraft(form, false);
       await dbSave(table, id, payload);
+      if (table === "events") removeEntityDraft(table, id);
       closeModal();
       await refreshAndRender(cfg.singular + " tersimpan.");
     }
