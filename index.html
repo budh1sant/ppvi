@@ -1619,7 +1619,7 @@ function pageProfil() {
       (sambutan
         ? '<p class="prose" style="margin-top:.6rem">' + nl2p(sambutan) + "</p>"
         : '<p class="muted" style="margin-top:.6rem">Sambutan Ketua Umum akan ditampilkan di sini setelah diisi oleh Ketua Umum/pengelola.</p>') +
-      '<p style="margin-top:1rem"><b style="color:var(--pine)">' + esc(ketuaName) + '</b><br><span class="muted">' + esc(ketuaTitle) + "</span></p>" +
+      '<p style="margin-top:1rem"><b style="color:var(--pine)">' + esc(ketuaName) + '</b><br><span class="muted">' + esc(ketuaTitle) + '</span><br><a href="https://www.edysiswanto.com" target="_blank" rel="noopener">www.edysiswanto.com</a></p>' +
       (isAdmin() ? '<p style="margin-top:.8rem"><button class="btn btn-amber btn-sm" id="btn-edit-sambutan" type="button">Ubah Sambutan</button></p>' : "") +
     "</div>" +
     '<div class="card" style="margin-top:1rem"><h3>Tentang Kami</h3><p class="prose" style="margin-top:.6rem">' + nl2p(s.about) + "</p></div>" +
