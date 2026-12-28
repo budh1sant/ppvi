@@ -678,8 +678,8 @@ insert into public.ppvi_settings (key, value) values
   ('about', 'Perkumpulan Pendidik Vokasi Indonesia (PPVI) adalah wadah kolaborasi pendidik vokasi Indonesia untuk mengembangkan kompetensi profesional, menyusun perangkat ajar, dan berbagi praktik baik pembelajaran yang relevan dengan dunia kerja dan perkembangan teknologi.'),
   ('visi', 'Terwujudnya pendidik vokasi Indonesia yang profesional, inovatif, dan berdaya saing global.'),
   ('misi', E'Mengembangkan kompetensi pedagogik dan profesional pendidik vokasi.\nMemfasilitasi kolaborasi penyusunan perangkat ajar dan asesmen.\nMendorong inovasi pembelajaran berbasis teknologi dan kecerdasan artifisial.\nMembangun jejaring dengan dunia usaha, dunia industri, dan perguruan tinggi.'),
-  ('ketua_name', ''),
-  ('ketua_title', 'Ketua Perkumpulan Pendidik Vokasi Indonesia'),
+  ('ketua_name', 'Dr. Edy Siswanto, S.Pd., M.Pd.'),
+  ('ketua_title', 'Ketua Umum PPVI'),
   ('sambutan', ''),
   ('secretariat', 'Sekertariat : -'),
   ('address', ''),
@@ -979,7 +979,7 @@ const DEFAULT_SETTINGS = {
   about: "Perkumpulan Pendidik Vokasi Indonesia (PPVI) adalah wadah kolaborasi pendidik vokasi Indonesia untuk mengembangkan kompetensi profesional, menyusun perangkat ajar, dan berbagi praktik baik pembelajaran yang relevan dengan dunia kerja dan perkembangan teknologi.",
   visi: "Terwujudnya pendidik vokasi Indonesia yang profesional, inovatif, dan berdaya saing global.",
   misi: "Mengembangkan kompetensi pedagogik dan profesional pendidik vokasi.\nMemfasilitasi kolaborasi penyusunan perangkat ajar dan asesmen.\nMendorong inovasi pembelajaran berbasis teknologi dan kecerdasan artifisial.\nMembangun jejaring dengan dunia usaha, dunia industri, dan perguruan tinggi.",
-  ketua_name: "", ketua_title: "Ketua PPVI", sambutan: "",
+  ketua_name: "Dr. Edy Siswanto, S.Pd., M.Pd.", ketua_title: "Ketua Umum PPVI", sambutan: "",
   secretariat: "Sekretariat : Gedung Sekolah Pascasarjana Universitas Negeri Yogyakarta (SPs UNY) Lantai 2, Kampus Karangmalang, Jl. Colombo No. 1 Yogyakarta 55281", address: "", email: "info@ppvi.or.id", phone: "", whatsapp: "",
   instagram: "", youtube: "",
   signer_name: "", signer_title: "Ketua PPVI",
@@ -1114,6 +1114,8 @@ async function loadPublic() {
   if (!String(state.settings.secretariat || "").trim() || /^seke?rtariat\s*:\s*-?$/i.test(String(state.settings.secretariat).trim()))
     state.settings.secretariat = OFFICIAL_SECRETARIAT;
   if (!String(state.settings.email || "").trim()) state.settings.email = "info@ppvi.or.id";
+  if (!String(state.settings.ketua_name || "").trim()) state.settings.ketua_name = "Dr. Edy Siswanto, S.Pd., M.Pd.";
+  if (!String(state.settings.ketua_title || "").trim()) state.settings.ketua_title = "Ketua Umum PPVI";
   state.programs = programs.data && programs.data.length ? programs.data : DEFAULT_PROGRAMS;
   state.events = events.data || [];
   state.materials = materials.data || [];
@@ -1608,14 +1610,22 @@ function pageBeranda() {
 function pageProfil() {
   const s = state.settings;
   const misi = String(s.misi || "").split("\n").filter(Boolean);
+  const ketuaName = String(s.ketua_name || "").trim() || "Dr. Edy Siswanto, S.Pd., M.Pd.";
+  const ketuaTitle = String(s.ketua_title || "").trim() || "Ketua Umum PPVI";
+  const sambutan = String(s.sambutan || "").trim();
   return pageHero("Profil", "Tentang " + s.org_name, s.tagline) +
   '<section class="block"><div class="wrap"><div class="two-col"><div>' +
-    '<div class="card"><h3>Tentang Kami</h3><p class="prose" style="margin-top:.6rem">' + nl2p(s.about) + "</p></div>" +
+    '<div class="card"><h3>Sambutan Ketua Umum</h3>' +
+      (sambutan
+        ? '<p class="prose" style="margin-top:.6rem">' + nl2p(sambutan) + "</p>"
+        : '<p class="muted" style="margin-top:.6rem">Sambutan Ketua Umum akan ditampilkan di sini setelah diisi oleh Ketua Umum/pengelola.</p>') +
+      '<p style="margin-top:1rem"><b style="color:var(--pine)">' + esc(ketuaName) + '</b><br><span class="muted">' + esc(ketuaTitle) + "</span></p>" +
+      (isAdmin() ? '<p style="margin-top:.8rem"><button class="btn btn-amber btn-sm" id="btn-edit-sambutan" type="button">Ubah Sambutan</button></p>' : "") +
+    "</div>" +
+    '<div class="card" style="margin-top:1rem"><h3>Tentang Kami</h3><p class="prose" style="margin-top:.6rem">' + nl2p(s.about) + "</p></div>" +
     '<div class="card" style="margin-top:1rem"><h3>Visi</h3><p class="prose" style="margin-top:.6rem">' + nl2p(s.visi) + "</p>" +
     '<h3 style="margin-top:1.2rem">Misi</h3><ul style="margin:.6rem 0 0;padding-left:1.2rem;display:grid;gap:.45rem">' +
       misi.map((m) => "<li>" + esc(m) + "</li>").join("") + "</ul></div>" +
-    (s.sambutan ? '<div class="card" style="margin-top:1rem"><h3>Sambutan Ketua</h3><p class="prose" style="margin-top:.6rem">' + nl2p(s.sambutan) + "</p>" +
-      (s.ketua_name ? '<p style="margin-top:1rem"><b style="color:var(--pine)">' + esc(s.ketua_name) + '</b><br><span class="muted">' + esc(s.ketua_title) + "</span></p>" : "") + "</div>" : "") +
   "</div><aside>" +
     '<div class="card kawung"><h3>Sekretariat</h3>' +
       ((!s.secretariat && !s.address) ? '<div class="prose" style="margin-top:.5rem">' + officialSecretariatHTML() + "</div>" : "") +
@@ -1624,7 +1634,6 @@ function pageProfil() {
       ((s.secretariat || s.address) ? officialWebsiteMetaHTML() : "") +
       (s.email ? '<p class="meta"><span>' + icon("mail", 15) + "e-mail: " + esc(s.email) + "</span></p>" : "") +
       (s.phone ? '<p class="meta"><span>' + icon("phone", 15) + esc(s.phone) + "</span></p>" : "") +
-      (s.ketua_name && !s.sambutan ? '<p style="margin-top:1rem"><b style="color:var(--pine)">' + esc(s.ketua_name) + '</b><br><span class="muted">' + esc(s.ketua_title) + "</span></p>" : "") +
     "</div>" +
     '<div class="card" style="margin-top:1rem"><h3>Bergabung</h3><p class="muted" style="margin:.5rem 0 1rem">Pendidik vokasi se-Indonesia dapat mendaftar sebagai anggota. Akun diverifikasi pengurus sebelum dapat mendaftar kegiatan.</p>' +
     '<button class="btn btn-pine btn-sm" data-go="portal">Daftar Anggota</button></div>' +
@@ -2621,8 +2630,10 @@ function adminPengaturan() {
     '<div class="grid2">' + f("org_name", "Nama organisasi") + f("tagline", "Tagline") + "</div>" +
     ta("about", "Tentang PPVI", 4) + ta("visi", "Visi", 2) +
     ta("misi", "Misi (satu poin per baris)", 5) +
-    '<div class="grid2">' + f("ketua_name", "Nama ketua") + f("ketua_title", "Jabatan ketua") + "</div>" +
-    ta("sambutan", "Sambutan ketua", 5) +
+  '</div></div><div class="card" style="margin-top:1rem"><h3>Sambutan Ketua Umum</h3><div style="margin-top:1rem">' +
+    '<p class="muted" style="margin-bottom:1rem">Tulisan ini tampil di menu Profil. Ketua Umum/pengelola dapat mengisi dan mengubahnya sendiri di sini, lalu klik Simpan Pengaturan di bawah. Tersimpan di Supabase dan langsung tampil untuk semua pengunjung.</p>' +
+    '<div class="grid2">' + f("ketua_name", "Nama Ketua Umum") + f("ketua_title", "Jabatan Ketua Umum") + "</div>" +
+    ta("sambutan", "Isi sambutan Ketua Umum", 8) +
   '</div></div><div class="card" style="margin-top:1rem"><h3>Kontak &amp; Sekretariat</h3><div style="margin-top:1rem">' +
     ta("secretariat", "Sekretariat", 2) + f("address", "Alamat") +
     '<div class="grid2">' + f("email", "Email resmi") + f("phone", "Telepon") +
@@ -3228,6 +3239,11 @@ document.addEventListener("click", async (e) => {
     }
     if (t.dataset.closeModal !== undefined && t.hasAttribute("data-close-modal")) { closeModal(); return; }
     if (t.id === "btn-menu" || t.id === "btn-menu-m") { openMenu(); return; }
+    if (t.id === "btn-edit-sambutan") {
+      ui.adminTab = "pengaturan"; go("pengelola");
+      setTimeout(() => { const el = document.querySelector('textarea[name="sambutan"]'); if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); el.focus(); } }, 350);
+      return;
+    }
     if (t.id === "btn-confirm-ok") {
       const cb = confirmCallback; closeModal();
       if (cb) await cb();
@@ -3728,7 +3744,7 @@ function chatAnswer(raw) {
 
   /* profil / visi misi / ketua / program */
   if (has("visi", "misi", "ketua", "pengurus", "profil", "tentang ppvi", "apa itu ppvi"))
-    return { text: (st.about ? st.about + "\n\n" : "") + (st.visi ? "Visi: " + st.visi + "\n\n" : "") + (st.ketua_name ? "Ketua: " + st.ketua_name + (st.ketua_title ? " (" + st.ketua_title + ")" : "") + "\n\n" : "") + "Selengkapnya di halaman Profil.", actions: [{ label: "Buka Profil", page: "profil" }] };
+    return { text: (st.about ? st.about + "\n\n" : "") + (st.visi ? "Visi: " + st.visi + "\n\n" : "") + (st.ketua_name ? "Ketua Umum: " + st.ketua_name + (st.ketua_title ? " (" + st.ketua_title + ")" : "") + "\n\n" : "") + "Selengkapnya di halaman Profil.", actions: [{ label: "Buka Profil", page: "profil" }] };
   if (has("program"))
     return { text: "Program kerja PPVI:\n\n" + (state.programs || []).slice(0, 6).map((p) => "• " + p.title + (p.description ? " — " + p.description : "")).join("\n"), actions: [{ label: "Lihat Program", page: "program" }] };
   if (has("galeri", "foto kegiatan"))
